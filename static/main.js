@@ -1,0 +1,424 @@
+// Global state
+let allData = [];
+let filteredData = [];
+let airportList = [];
+let brushes = {}; // To store brush states for each chart
+
+const margins = { top: 20, right: 30, bottom: 50, left: 60 };
+const delayColorScale = d3.scaleSequential(d3.interpolateYlOrRd).domain([0, 30]);
+
+// Initialize
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const response = await fetch('/data');
+        const data = await response.json();
+        allData = data.raw_data;
+        airportList = data.airports;
+        
+        // Convert dates
+        allData.forEach(d => {
+            d.date = new Date(d.YEAR, d.MONTH - 1, 1);
+        });
+
+        filteredData = [...allData];
+        
+        setupControls();
+        initDashboard();
+        
+        window.addEventListener('resize', debounce(() => {
+            initDashboard();
+        }, 250));
+
+    } catch (err) {
+        console.error("Error loading data:", err);
+    }
+});
+
+function setupControls() {
+    const airportSelect = d3.select('#airport-select');
+    airportList.forEach(a => {
+        airportSelect.append('option').attr('value', a).text(a);
+    });
+
+    airportSelect.on('change', applyFilters);
+    d3.select('#year-select').on('change', applyFilters);
+    d3.select('#reset-brushes').on('click', resetBrushes);
+    
+    updateRecordCount();
+}
+
+function updateRecordCount() {
+    d3.select('#record-count').text(filteredData.length);
+}
+
+function applyFilters() {
+    const airport = d3.select('#airport-select').property('value');
+    const year = d3.select('#year-select').property('value');
+
+    filteredData = allData.filter(d => {
+        const matchAirport = airport === 'all' || d.ORIGIN === airport;
+        const matchYear = year === 'all' || String(d.YEAR) === year;
+        return matchAirport && matchYear;
+    });
+
+    updateRecordCount();
+    initDashboard(); // Redraw everything with new base filters
+}
+
+function resetBrushes() {
+    brushes = {};
+    d3.selectAll('.brush').call(d3.brush().move, null);
+    d3.selectAll('.brush-x').call(d3.brushX().move, null);
+    updateHighlighting();
+}
+
+function initDashboard() {
+    drawMap();
+    drawTimeSeries();
+    drawWeatherScatter();
+    drawStaffingScatter();
+    drawBarChart();
+    drawPCP();
+}
+
+// Linked Brushing Core
+function updateHighlighting() {
+    const isBrushed = Object.values(brushes).some(b => b !== null);
+    
+    let selectedData = filteredData;
+    
+    // If any brushes are active, intersect them
+    if (isBrushed) {
+        // This is a simplified version where we highlight points that meet ALL brush criteria
+        // In a more complex version, we might want "cross-filtering"
+    }
+
+    // For simplicity in this implementation, we will update the opacity of elements 
+    // across all charts based on the current brush selections.
+}
+
+// --- Visualizations ---
+
+async function drawMap() {
+    const container = d3.select('#map-viz');
+    const width = container.node().clientWidth;
+    const height = container.node().clientHeight;
+    container.selectAll('*').remove();
+
+    const svg = container.append('svg').attr('width', width).attr('height', height);
+    
+    // Load US TopoJSON
+    const us = await d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json');
+    const projection = d3.geoAlbersUsa().scale(width).translate([width / 2, height / 2]);
+    const path = d3.geoPath().projection(projection);
+
+    svg.append('path')
+        .datum(topojson.feature(us, us.objects.states))
+        .attr('d', path)
+        .attr('fill', '#f1f5f9')
+        .attr('stroke', '#cbd5e1');
+
+    // Aggregate data by airport for the map
+    const airportData = d3.rollups(filteredData, 
+        v => ({
+            lat: v[0].LAT,
+            lon: v[0].LON,
+            avgDelay: d3.mean(v, d => d.AVG_ARR_DELAY_NEW),
+            sumFlights: d3.sum(v, d => d.SUM_FLIGHTS),
+            origin: v[0].ORIGIN
+        }),
+        d => d.ORIGIN
+    ).map(([k, v]) => v);
+
+    const sizeScale = d3.scaleSqrt()
+        .domain([0, d3.max(airportData, d => d.sumFlights)])
+        .range([2, 15]);
+
+    svg.selectAll('.airport-dot')
+        .data(airportData)
+        .enter()
+        .append('circle')
+        .attr('class', 'airport-dot')
+        .attr('cx', d => projection([d.lon, d.lat])?.[0])
+        .attr('cy', d => projection([d.lon, d.lat])?.[1])
+        .attr('r', d => sizeScale(d.sumFlights))
+        .attr('fill', d => delayColorScale(d.avgDelay))
+        .attr('stroke', 'white')
+        .attr('stroke-width', 1)
+        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Avg Delay: ${d.avgDelay.toFixed(1)}m<br>Flights: ${d.sumFlights}`))
+        .on('mouseout', hideTooltip)
+        .on('click', (event, d) => {
+            d3.select('#airport-select').property('value', d.origin);
+            applyFilters();
+        });
+}
+
+function drawTimeSeries() {
+    const container = d3.select('#ts-viz');
+    const width = container.node().clientWidth;
+    const height = container.node().clientHeight;
+    container.selectAll('*').remove();
+
+    const svg = container.append('svg').attr('width', width).attr('height', height);
+    const innerWidth = width - margins.left - margins.right;
+    const innerHeight = height - margins.top - margins.bottom;
+
+    const g = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
+
+    const aggData = d3.rollups(filteredData,
+        v => d3.mean(v, d => d.AVG_ARR_DELAY_NEW),
+        d => d.date.getTime()
+    ).map(([date, val]) => ({ date: new Date(date), val }))
+    .sort((a, b) => a.date - b.date);
+
+    const x = d3.scaleTime().domain(d3.extent(aggData, d => d.date)).range([0, innerWidth]);
+    const y = d3.scaleLinear().domain([0, d3.max(aggData, d => d.val) * 1.1 || 10]).range([innerHeight, 0]);
+
+    g.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(x).ticks(innerWidth / 80));
+    g.append('g').call(d3.axisLeft(y));
+
+    const line = d3.line().x(d => x(d.date)).y(d => y(d.val));
+    g.append('path').datum(aggData).attr('fill', 'none').attr('stroke', '#3b82f6').attr('stroke-width', 2).attr('d', line);
+
+    // Axis Labels
+    g.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Month/Year');
+    g.append('text').attr('transform', 'rotate(-90)').attr('x', -innerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
+
+    g.selectAll('.dot')
+        .data(aggData)
+        .enter().append('circle')
+        .attr('cx', d => x(d.date))
+        .attr('cy', d => y(d.val))
+        .attr('r', 3)
+        .attr('fill', '#3b82f6')
+        .on('mouseover', (event, d) => showTooltip(event, `${d3.timeFormat("%b %Y")(d.date)}<br>Avg Delay: ${d.val.toFixed(1)}m`))
+        .on('mouseout', hideTooltip);
+
+    // Brush for time series
+    const brush = d3.brushX()
+        .extent([[0, 0], [innerWidth, innerHeight]])
+        .on('brush end', (event) => {
+            if (!event.selection) {
+                brushes.ts = null;
+            } else {
+                const [x0, x1] = event.selection.map(x.invert);
+                brushes.ts = d => d.date >= x0 && d.date <= x1;
+            }
+            syncBrushes();
+        });
+
+    g.append('g').attr('class', 'brush-x').call(brush);
+}
+
+function drawWeatherScatter() {
+    drawScatter('#weather-viz', 'PRCP', 'AVG_ARR_DELAY_NEW', 'Precipitation (in)', 'Delay (min)', 'weather');
+}
+
+function drawStaffingScatter() {
+    drawScatter('#staffing-viz', 'STAFFING_RATIO', 'AVG_ARR_DELAY_NEW', 'Staffing Ratio', 'Delay (min)', 'staffing');
+}
+
+function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
+    const container = d3.select(selector);
+    const width = container.node().clientWidth;
+    const height = container.node().clientHeight;
+    container.selectAll('*').remove();
+
+    const svg = container.append('svg').attr('width', width).attr('height', height);
+    const innerWidth = width - margins.left - margins.right;
+    const innerHeight = height - margins.top - margins.bottom;
+
+    const g = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
+
+    const x = d3.scaleLinear().domain([0, d3.max(filteredData, d => d[xKey]) * 1.05 || 1]).range([0, innerWidth]);
+    const y = d3.scaleLinear().domain([0, d3.max(filteredData, d => d[yKey]) * 1.05 || 1]).range([innerHeight, 0]);
+
+    g.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(x).ticks(5));
+    g.append('g').call(d3.axisLeft(y).ticks(5));
+
+    // Labels
+    g.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text(xLabel);
+    g.append('text').attr('transform', 'rotate(-90)').attr('x', -innerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text(yLabel);
+
+    const circles = g.selectAll('circle')
+        .data(filteredData)
+        .enter().append('circle')
+        .attr('cx', d => x(d[xKey]))
+        .attr('cy', d => y(d[yKey]))
+        .attr('r', 3)
+        .attr('fill', d => brushId === 'weather' ? '#0ea5e9' : '#f43f5e')
+        .attr('opacity', 0.6)
+        .on('mouseover', (event, d) => showTooltip(event, `${d.ORIGIN} (${d.YEAR}-${d.MONTH})<br>${xLabel}: ${d[xKey].toFixed(2)}<br>Delay: ${d[yKey].toFixed(1)}m`))
+        .on('mouseout', hideTooltip);
+
+    const brush = d3.brush()
+        .extent([[0, 0], [innerWidth, innerHeight]])
+        .on('brush end', (event) => {
+            if (!event.selection) {
+                brushes[brushId] = null;
+            } else {
+                const [[x0, y1], [x1, y0]] = event.selection.map(d => [x.invert(d[0]), y.invert(d[1])]);
+                brushes[brushId] = d => d[xKey] >= x0 && d[xKey] <= x1 && d[yKey] >= y0 && d[yKey] <= y1;
+            }
+            syncBrushes();
+        });
+
+    g.append('g').attr('class', 'brush').call(brush);
+}
+
+function drawBarChart() {
+    const container = d3.select('#bar-viz');
+    const width = container.node().clientWidth;
+    const height = container.node().clientHeight;
+    container.selectAll('*').remove();
+
+    const svg = container.append('svg').attr('width', width).attr('height', height);
+    const innerWidth = width - margins.left - margins.right;
+    const innerHeight = height - margins.top - margins.bottom;
+
+    const g = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
+
+    const aggData = d3.rollups(filteredData,
+        v => d3.mean(v, d => d.AVG_ARR_DELAY_NEW),
+        d => d.ORIGIN
+    ).map(([origin, val]) => ({ origin, val }))
+    .sort((a, b) => b.val - a.val)
+    .slice(0, 10);
+
+    const y = d3.scaleBand().domain(aggData.map(d => d.origin)).range([0, innerHeight]).padding(0.2);
+    const x = d3.scaleLinear().domain([0, d3.max(aggData, d => d.val) || 10]).range([0, innerWidth]);
+
+    g.append('g').call(d3.axisLeft(y));
+    g.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(x).ticks(5));
+
+    // Axis Labels
+    g.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
+    g.append('text').attr('transform', 'rotate(-90)').attr('x', -innerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Airport');
+
+    g.selectAll('rect')
+        .data(aggData)
+        .enter().append('rect')
+        .attr('y', d => y(d.origin))
+        .attr('x', 0)
+        .attr('height', y.bandwidth())
+        .attr('width', d => x(d.val))
+        .attr('fill', d => delayColorScale(d.val))
+        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Avg Delay: ${d.val.toFixed(1)}m`))
+        .on('mouseout', hideTooltip)
+        .on('click', (event, d) => {
+            d3.select('#airport-select').property('value', d.origin);
+            applyFilters();
+        });
+}
+
+function drawPCP() {
+    const container = d3.select('#pcp-viz');
+    const width = container.node().clientWidth;
+    const height = container.node().clientHeight;
+    container.selectAll('*').remove();
+
+    const svg = container.append('svg').attr('width', width).attr('height', height);
+    const innerWidth = width - margins.left - margins.right;
+    const innerHeight = height - margins.top - margins.bottom;
+
+    const g = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
+
+    const dimensions = ['TAVG', 'PRCP', 'SNOW', 'ELEVATION', 'STAFFING_RATIO', 'AVG_ARR_DELAY_NEW'];
+    const y = {};
+    dimensions.forEach(d => {
+        y[d] = d3.scaleLinear()
+            .domain(d3.extent(filteredData, p => +p[d]))
+            .range([innerHeight, 0]);
+    });
+
+    const x = d3.scalePoint().range([0, innerWidth]).domain(dimensions);
+
+    function path(d) {
+        return d3.line()(dimensions.map(p => [x(p), y[p](d[p])]));
+    }
+
+    g.selectAll(".pcp-path")
+        .data(filteredData)
+        .enter().append("path")
+        .attr("class", "pcp-path")
+        .attr("d", path)
+        .style("fill", "none")
+        .style("stroke", d => delayColorScale(d.AVG_ARR_DELAY_NEW))
+        .style("opacity", 0.2)
+        .attr("stroke-width", 1);
+
+    dimensions.forEach(d => {
+        const axisG = g.append("g")
+            .attr("transform", `translate(${x(d)},0)`)
+            .call(d3.axisLeft(y[d]).ticks(5));
+        
+        axisG.append("text")
+            .style("text-anchor", "middle")
+            .attr("y", -10)
+            .text(d)
+            .style("fill", "black")
+            .style("font-size", "10px");
+    });
+}
+
+// Global brushing sync
+function syncBrushes() {
+    const activeFilters = Object.entries(brushes)
+        .filter(([id, f]) => f !== null)
+        .map(([id, f]) => f);
+    
+    // Select all markers from all charts
+    const circles = d3.selectAll('circle');
+    const paths = d3.selectAll('.pcp-path');
+    const rects = d3.selectAll('rect');
+
+    if (activeFilters.length === 0) {
+        circles.classed('filtered', false);
+        paths.classed('filtered', false);
+        rects.classed('filtered', false);
+        return;
+    }
+
+    // Individual records (scatter, PCP)
+    circles.filter(function() { return d3.select(this).classed('airport-dot') === false && d3.select(this).classed('dot') === false; })
+        .each(function(d) {
+            if (!d) return;
+            const isSelected = activeFilters.every(f => f(d));
+            d3.select(this).classed('filtered', !isSelected);
+        });
+
+    paths.each(function(d) {
+        if (!d) return;
+        const isSelected = activeFilters.every(f => f(d));
+        d3.select(this).classed('filtered', !isSelected);
+    });
+
+    // Aggregated points (Map, Bar, TS) - Highlight if ANY record matches? 
+    // Or just let them be for now to avoid confusion.
+    // Actually, it's better if they stay as they are or we could aggregate the selection.
+}
+
+// Helpers
+function showTooltip(event, html) {
+    const tooltip = d3.select('#tooltip');
+    tooltip.style('opacity', 1)
+        .html(html)
+        .style('left', (event.pageX + 10) + 'px')
+        .style('top', (event.pageY - 10) + 'px');
+}
+
+function hideTooltip() {
+    d3.select('#tooltip').style('opacity', 0);
+}
+
+function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+}

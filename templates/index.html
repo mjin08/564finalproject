@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>US Flight Delay Analysis Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://unpkg.com/topojson@3"></script>
+</head>
+<body>
+    <header>
+        <h1>US Flight Delay Analysis: Weather, Geographic & Staffing</h1>
+        <div id="authors" style="font-size: 0.8rem; opacity: 0.8;">Margaret Jin & Dhinak Gaggenapally</div>
+    </header>
+
+    <div class="controls">
+        <div>
+            <label for="airport-select">Airport:</label>
+            <select id="airport-select">
+                <option value="all">All Airports</option>
+            </select>
+        </div>
+        <div>
+            <label for="year-select">Year:</label>
+            <select id="year-select">
+                <option value="all">All Years</option>
+                <option value="2022">2022</option>
+                <option value="2023">2023</option>
+            </select>
+        </div>
+        <div id="filter-info" style="font-style: italic; color: #64748b;">
+            Showing <span id="record-count">0</span> records
+        </div>
+        <button id="reset-brushes">Reset Brushes</button>
+    </div>
+
+    <main>
+        <!-- Geographic Map -->
+        <div class="viz-panel" id="map-panel">
+            <h3>Geographic Distribution (Size: Flights, Color: Delay)</h3>
+            <div id="map-viz" class="viz-content"></div>
+        </div>
+
+        <!-- Time Series -->
+        <div class="viz-panel" id="ts-panel">
+            <h3>Monthly Delay Trends</h3>
+            <div id="ts-viz" class="viz-content"></div>
+        </div>
+
+        <!-- Weather Scatter -->
+        <div class="viz-panel" id="weather-panel">
+            <h3>Precipitation vs Delay</h3>
+            <div id="weather-viz" class="viz-content"></div>
+        </div>
+
+        <!-- Staffing Scatter -->
+        <div class="viz-panel" id="staffing-panel">
+            <h3>Staffing Ratio vs Delay</h3>
+            <div id="staffing-viz" class="viz-content"></div>
+        </div>
+
+        <!-- Ranked Bar Chart -->
+        <div class="viz-panel" id="bar-panel">
+            <h3>Top Airports by Delay</h3>
+            <div id="bar-viz" class="viz-content"></div>
+        </div>
+
+        <!-- Parallel Coordinates -->
+        <div class="viz-panel" id="pcp-panel">
+            <h3>Multi-factor Interaction (PCP)</h3>
+            <div id="pcp-viz" class="viz-content"></div>
+        </div>
+    </main>
+
+    <div id="tooltip" class="tooltip" style="opacity: 0;"></div>
+
+    <script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

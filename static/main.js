@@ -6,6 +6,8 @@ let brushes = {}; // To store brush states for each chart
 
 const margins = { top: 20, right: 30, bottom: 50, left: 60 };
 const delayColorScale = d3.scaleSequential(d3.interpolateYlOrRd).domain([0, 30]);
+const analyticalColorScale = d3.scaleSequential(d3.interpolateBlues).domain([0, 30]);
+const analyticalAccent = '#3b82f6';
 
 // Initialize
 document.addEventListener('DOMContentLoaded', async () => {
@@ -178,7 +180,7 @@ function drawTimeSeries() {
     g.append('g').call(d3.axisLeft(y));
 
     const line = d3.line().x(d => x(d.date)).y(d => y(d.val));
-    g.append('path').datum(aggData).attr('fill', 'none').attr('stroke', '#3b82f6').attr('stroke-width', 2).attr('d', line);
+    g.append('path').datum(aggData).attr('fill', 'none').attr('stroke', analyticalAccent).attr('stroke-width', 2).attr('d', line);
 
     // Axis Labels
     g.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Month/Year');
@@ -190,7 +192,7 @@ function drawTimeSeries() {
         .attr('cx', d => x(d.date))
         .attr('cy', d => y(d.val))
         .attr('r', 3)
-        .attr('fill', '#3b82f6')
+        .attr('fill', analyticalAccent)
         .on('mouseover', (event, d) => showTooltip(event, `${d3.timeFormat("%b %Y")(d.date)}<br>Avg Delay: ${d.val.toFixed(1)}m`))
         .on('mouseout', hideTooltip);
 
@@ -246,7 +248,7 @@ function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
         .attr('cx', d => x(d[xKey]))
         .attr('cy', d => y(d[yKey]))
         .attr('r', 3)
-        .attr('fill', d => brushId === 'weather' ? '#0ea5e9' : '#f43f5e')
+        .attr('fill', analyticalAccent)
         .attr('opacity', 0.6)
         .on('mouseover', (event, d) => showTooltip(event, `${d.ORIGIN} (${d.YEAR}-${d.MONTH})<br>${xLabel}: ${d[xKey].toFixed(2)}<br>Delay: ${d[yKey].toFixed(1)}m`))
         .on('mouseout', hideTooltip);
@@ -369,7 +371,7 @@ function drawPCP() {
         .attr("class", "pcp-path")
         .attr("d", path)
         .style("fill", "none")
-        .style("stroke", d => delayColorScale(d.AVG_ARR_DELAY_NEW))
+        .style("stroke", d => analyticalColorScale(d.AVG_ARR_DELAY_NEW))
         .style("opacity", 0.2)
         .attr("stroke-width", 1);
 

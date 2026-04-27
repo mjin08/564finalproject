@@ -324,6 +324,31 @@ function drawPCP() {
     const g = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
 
     const dimensions = ['TAVG', 'PRCP', 'SNOW', 'ELEVATION', 'STAFFING_RATIO', 'AVG_ARR_DELAY_NEW'];
+    const friendlyNames = {
+        SUM_FLIGHTS: 'Total Flights',
+        AVG_DISTANCE: 'Avg Distance',
+        AVG_AIR_TIME: 'Avg Air Time',
+        SUM_DIVERTED: 'Total Diverted',
+        AVG_CANCELLED: 'Cancellation Rate',
+        AVG_ARR_DEL15: 'Arr. Delayed >15min',
+        AVG_DEP_DEL15: 'Dep. Delayed >15min',
+        AVG_ARR_DELAY_NEW: 'Avg Arr. Delay',
+        AVG_DEP_DELAY_NEW: 'Avg Dep. Delay',
+        TAVG: 'Avg Temp',
+        TMAX: 'Max Temp',
+        TMIN: 'Min Temp',
+        PRCP: 'Precipitation',
+        SNOW: 'Snowfall',
+        ORIGIN: 'Airport',
+        ORIGIN_CITY_NAME: 'City',
+        ORIGIN_STATE_ABR: 'State',
+        ELEVATION: 'Elevation',
+        EXPECTED_STAFFING: 'Expected Staffing',
+        ACTUAL_STAFFING: 'Actual Staffing',
+        STAFFING_RATIO: 'Staffing Ratio',
+        YEAR: 'Year',
+        MONTH: 'Month',
+    };
     const y = {};
     dimensions.forEach(d => {
         y[d] = d3.scaleLinear()
@@ -355,7 +380,7 @@ function drawPCP() {
         axisG.append("text")
             .style("text-anchor", "middle")
             .attr("y", -10)
-            .text(d)
+            .text(friendlyNames[d] || d)
             .style("fill", "black")
             .style("font-size", "10px");
     });

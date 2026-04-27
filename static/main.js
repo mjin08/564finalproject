@@ -317,11 +317,12 @@ function drawPCP() {
     const width = container.node().clientWidth;
     const height = container.node().clientHeight;
 
+    const pcpMargins = { top: margins.top, right: margins.right, bottom: 10, left: margins.left };
     const svg = container.append('svg').attr('width', width).attr('height', height);
-    const innerWidth = width - margins.left - margins.right;
-    const innerHeight = height - margins.top - margins.bottom;
+    const innerWidth = width - pcpMargins.left - pcpMargins.right;
+    const innerHeight = height - pcpMargins.top - pcpMargins.bottom;
 
-    const g = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
+    const g = svg.append('g').attr('transform', `translate(${pcpMargins.left},${pcpMargins.top})`);
 
     const dimensions = ['TAVG', 'PRCP', 'SNOW', 'ELEVATION', 'STAFFING_RATIO', 'AVG_ARR_DELAY_NEW'];
     const friendlyNames = {

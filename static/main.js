@@ -101,9 +101,9 @@ function updateHighlighting() {
 
 async function drawMap() {
     const container = d3.select('#map-viz');
+    container.selectAll('*').remove();
     const width = container.node().clientWidth;
     const height = container.node().clientHeight;
-    container.selectAll('*').remove();
 
     const svg = container.append('svg').attr('width', width).attr('height', height);
     
@@ -155,9 +155,9 @@ async function drawMap() {
 
 function drawTimeSeries() {
     const container = d3.select('#ts-viz');
+    container.selectAll('*').remove();
     const width = container.node().clientWidth;
     const height = container.node().clientHeight;
-    container.selectAll('*').remove();
 
     const svg = container.append('svg').attr('width', width).attr('height', height);
     const innerWidth = width - margins.left - margins.right;
@@ -220,9 +220,9 @@ function drawStaffingScatter() {
 
 function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
     const container = d3.select(selector);
+    container.selectAll('*').remove();
     const width = container.node().clientWidth;
     const height = container.node().clientHeight;
-    container.selectAll('*').remove();
 
     const svg = container.append('svg').attr('width', width).attr('height', height);
     const innerWidth = width - margins.left - margins.right;
@@ -268,9 +268,9 @@ function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
 
 function drawBarChart() {
     const container = d3.select('#bar-viz');
+    container.selectAll('*').remove();
     const width = container.node().clientWidth;
     const height = container.node().clientHeight;
-    container.selectAll('*').remove();
 
     const svg = container.append('svg').attr('width', width).attr('height', height);
     const innerWidth = width - margins.left - margins.right;
@@ -313,9 +313,9 @@ function drawBarChart() {
 
 function drawPCP() {
     const container = d3.select('#pcp-viz');
+    container.selectAll('*').remove();
     const width = container.node().clientWidth;
     const height = container.node().clientHeight;
-    container.selectAll('*').remove();
 
     const svg = container.append('svg').attr('width', width).attr('height', height);
     const innerWidth = width - margins.left - margins.right;

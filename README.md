@@ -54,6 +54,7 @@ Each row represents a specific airport in a given month and includes:
 
 * `EXPECTED_STAFFING`: Expected ATC staffing level
 * `ACTUAL_STAFFING`: Actual staffing level
+* `STAFFING_RATIO`: Actual/Expected staffing ratio
 
 ### ⏱️ Temporal Variables
 

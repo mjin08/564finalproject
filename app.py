@@ -1,37 +1,14 @@
-from flask import Flask, render_template, jsonify
-import pandas as pd
+import json
+from pathlib import Path
+
 import numpy as np
+import pandas as pd
+from flask import Flask, jsonify, render_template
 
 app = Flask(__name__)
 
 # Airport coordinates for the map
-AIRPORT_COORDS = {
-    "ATL": [33.6407, -84.4277],
-    "BOS": [42.3656, -71.0096],
-    "BWI": [39.1754, -76.6683],
-    "CLT": [35.2144, -80.9431],
-    "DEN": [39.8561, -104.6737],
-    "DFW": [32.8998, -97.0403],
-    "DTW": [42.2124, -83.3533],
-    "EWR": [40.6895, -74.1745],
-    "FLL": [26.0726, -80.1527],
-    "IAD": [38.9445, -77.4558],
-    "IAH": [29.9902, -95.3368],
-    "JFK": [40.6413, -73.7781],
-    "LAS": [36.0840, -115.1537],
-    "LAX": [33.9416, -118.4085],
-    "LGA": [40.7769, -73.8740],
-    "MCO": [28.4312, -81.3081],
-    "MIA": [25.7959, -80.2870],
-    "MSP": [44.8848, -93.2223],
-    "ORD": [41.9742, -87.9073],
-    "PHL": [39.8721, -75.2431],
-    "PHX": [33.4342, -112.0081],
-    "SAN": [32.7335, -117.1897],
-    "SEA": [47.4502, -122.3088],
-    "SFO": [37.6193, -122.3816],
-    "SLC": [40.7899, -111.9791],
-}
+AIRPORT_COORDS = {i["iata"]: [i["lat"], i["lon"]] for i in json.loads(Path("airports.json").read_text()).values()}
 
 
 def load_and_preprocess():

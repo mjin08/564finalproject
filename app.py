@@ -46,16 +46,6 @@ def load_and_preprocess():
     df["LAT"] = df["ORIGIN"].map(lambda x: AIRPORT_COORDS.get(x, [None, None])[0])
     df["LON"] = df["ORIGIN"].map(lambda x: AIRPORT_COORDS.get(x, [None, None])[1])
 
-    # Add Staffing if missing
-    if "EXPECTED_STAFFING" not in df.columns:
-        # Mocking staffing data based on flight volume if missing
-        np.random.seed(42)
-        # Busiest airports need more staff
-        base_staffing = df["SUM_FLIGHTS"] / 100
-        df["EXPECTED_STAFFING"] = base_staffing.apply(lambda x: max(20, int(x + np.random.normal(0, 5))))
-        df["ACTUAL_STAFFING"] = df["EXPECTED_STAFFING"] * np.random.uniform(0.7, 1.05, size=len(df))
-        df["ACTUAL_STAFFING"] = df["ACTUAL_STAFFING"].astype(int)
-
     # Compute Staffing Ratio
     df["STAFFING_RATIO"] = df["ACTUAL_STAFFING"] / df["EXPECTED_STAFFING"].replace(0, np.nan)
     df["STAFFING_RATIO"] = df["STAFFING_RATIO"].fillna(1.0)

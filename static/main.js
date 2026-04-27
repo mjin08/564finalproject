@@ -109,7 +109,7 @@ async function drawMap() {
     
     // Load US TopoJSON
     const us = await d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json');
-    const projection = d3.geoAlbersUsa().scale(width).translate([width / 2, height / 2]);
+    const projection = d3.geoAlbersUsa().scale(width * 1.3).translate([width / 2, height / 2]);
     const path = d3.geoPath().projection(projection);
 
     svg.append('path')

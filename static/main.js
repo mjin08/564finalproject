@@ -216,7 +216,7 @@ function drawTimeSeries() {
         .attr('cy', d => y(d.val))
         .attr('r', 3)
         .attr('fill', analyticalAccent)
-        .on('mouseover', (event, d) => showTooltip(event, `${d3.timeFormat("%b %Y")(d.date)}<br>Avg Delay: ${d.val.toFixed(1)}m`))
+        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d3.timeFormat("%b %Y")(d.date)}</strong><br>Avg Delay: ${d.val.toFixed(1)}m`))
         .on('mouseout', hideTooltip);
 
     // Brush for time series
@@ -274,7 +274,7 @@ function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
         .attr('r', 3)
         .attr('fill', analyticalAccent)
         .attr('opacity', 0.6)
-        .on('mouseover', (event, d) => showTooltip(event, `${d.ORIGIN} (${d.YEAR}-${d.MONTH})<br>${xLabel}: ${d[xKey].toFixed(2)}<br>Delay: ${d[yKey].toFixed(1)}m`))
+        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.ORIGIN}</strong> (${d.YEAR}-${d.MONTH})<br>${xLabel}: ${d[xKey].toFixed(2)}<br>Delay: ${d[yKey].toFixed(1)}m`))
         .on('mouseout', hideTooltip);
 
     const brush = d3.brush()

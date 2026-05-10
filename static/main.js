@@ -190,7 +190,11 @@ function drawTimeSeries() {
 
     const g = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
 
-    const aggData = d3.rollups(filteredData,
+    const selectedYear = d3.select('#year-select').property('value');
+    const selectedAirport = d3.select('#airport-select').property('value');
+    const averageBaseData = allData.filter(d => selectedYear === 'all' || String(d.YEAR) === selectedYear);
+
+    const aggData = d3.rollups(averageBaseData,
         v => d3.mean(v, d => d.AVG_ARR_DELAY_NEW),
         d => d.date.getTime()
     ).map(([date, val]) => ({ date: new Date(date), val }))
@@ -211,6 +215,18 @@ function drawTimeSeries() {
     const x = d3.scaleTime().domain(d3.extent(aggData, d => d.date)).range([0, innerWidth]);
     const y = d3.scaleLinear().domain([0, d3.max(aggData, d => d.val) * 1.1 || 10]).range([innerHeight, 0]);
 
+    const isAirportSelected = selectedAirport !== 'all';
+    const airportOpacity = (origin) => {
+        if (!isAirportSelected) return 0.2;
+        return origin === selectedAirport ? 1 : 0.1;
+    };
+    const averageLineWidth = 2.5;
+    const airportLineWidth = (origin) => (isAirportSelected && origin === selectedAirport ? averageLineWidth : 1.25);
+
+    const airportPointData = airportSeries.flatMap(series =>
+        series.values.map(v => ({ ...v, origin: series.origin }))
+    );
+
     g.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(x).ticks(innerWidth / 80));
     g.append('g').call(d3.axisLeft(y));
 
@@ -226,10 +242,27 @@ function drawTimeSeries() {
         .attr('class', 'airport-line')
         .attr('fill', 'none')
         .attr('stroke', analyticalAccent)
-        .attr('stroke-opacity', 0.2)
-        .attr('stroke-width', 1.25)
+        .attr('stroke-opacity', d => airportOpacity(d.origin))
+        .attr('stroke-width', d => airportLineWidth(d.origin))
         .attr('d', d => line(d.values))
+        .style('pointer-events', d => airportOpacity(d.origin) < 1 ? 'none' : 'stroke')
         .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Monthly Delay Trend`))
+        .on('mouseout', hideTooltip);
+
+    g.append('g')
+        .attr('class', 'airport-trend-dots')
+        .selectAll('.airport-trend-dot')
+        .data(airportPointData)
+        .enter()
+        .append('circle')
+        .attr('class', 'airport-trend-dot')
+        .attr('cx', d => x(d.date))
+        .attr('cy', d => y(d.val))
+        .attr('r', 2)
+        .attr('fill', analyticalAccent)
+        .attr('opacity', d => airportOpacity(d.origin))
+        .style('pointer-events', d => airportOpacity(d.origin) < 1 ? 'none' : 'all')
+        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>${d3.timeFormat("%b %Y")(d.date)}: ${d.val.toFixed(1)}m`))
         .on('mouseout', hideTooltip);
 
     g.append('path')
@@ -237,7 +270,7 @@ function drawTimeSeries() {
         .attr('class', 'avg-line')
         .attr('fill', 'none')
         .attr('stroke', averageLineColor)
-        .attr('stroke-width', 2.5)
+        .attr('stroke-width', averageLineWidth)
         .attr('d', line);
 
     // Axis Labels

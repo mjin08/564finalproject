@@ -45,12 +45,22 @@ const VARIABLE_LABELS = {
 const SCATTER_VARIABLE_KEYS = [
     'PRCP',
     'SNOW',
+    'TAVG',
+    'TMAX',
+    'TMIN',
+    'ELEVATION',
     'STAFFING_RATIO',
+    'EXPECTED_STAFFING',
+    'ACTUAL_STAFFING',
     'AVG_CANCELLED',
+    'AVG_DEP_DEL15',
+    'AVG_ARR_DEL15',
     'AVG_DEP_DELAY_NEW',
     'AVG_ARR_DELAY_NEW',
-    'TAVG',
-    'ELEVATION'
+    'SUM_FLIGHTS',
+    'SUM_DIVERTED',
+    'AVG_AIR_TIME',
+    'AVG_DISTANCE'
 ];
 
 const scatterVariableOptions = SCATTER_VARIABLE_KEYS.map(key => ({

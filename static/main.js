@@ -445,7 +445,7 @@ function drawPCP() {
 
     const g = svg.append('g').attr('transform', `translate(${pcpMargins.left},${pcpMargins.top})`);
 
-    const dimensions = ['TAVG', 'PRCP', 'SNOW', 'ELEVATION', 'STAFFING_RATIO', 'AVG_ARR_DELAY_NEW'];
+    const dimensions = ['AVG_CANCELLED', 'PRCP', 'SNOW', 'ELEVATION', 'STAFFING_RATIO', 'AVG_DEP_DELAY_NEW', 'AVG_ARR_DELAY_NEW', 'TAVG'];
     const friendlyNames = {
         SUM_FLIGHTS: 'Total Flights',
         AVG_DISTANCE: 'Avg Distance',

@@ -229,7 +229,8 @@ function drawTimeSeries() {
             syncBrushes();
         });
 
-    g.append('g').attr('class', 'brush-x').call(brush);
+    const brushG = g.append('g').attr('class', 'brush-x').call(brush);
+    brushG.lower();
 }
 
 function drawWeatherScatter() {
@@ -285,7 +286,8 @@ function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
             syncBrushes();
         });
 
-    g.append('g').attr('class', 'brush').call(brush);
+    const brushG = g.append('g').attr('class', 'brush').call(brush);
+    brushG.lower();
 }
 
 function drawBarChart() {

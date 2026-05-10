@@ -158,6 +158,17 @@ circle.filtered {
 
 path.filtered {
   opacity: 0.05 !important;
+  stroke-width: 1px !important;
+}
+
+path.pcp-path:not(.filtered) {
+  opacity: 0.75;
+  stroke-width: 1.5px;
+}
+
+path.pcp-path.hovered {
+  opacity: 0.95 !important;
+  stroke-width: 2.5px !important;
 }
 
 .tooltip {

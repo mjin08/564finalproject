@@ -514,20 +514,16 @@ function drawPCP() {
         .attr("d", path)
         .style("fill", "none")
         .style("stroke", d => airportColorScale(d.ORIGIN))
-        .style("opacity", 0.2)
-        .attr("stroke-width", 1)
         .style('pointer-events', 'stroke')
         .on('mouseover', (event, d) => {
             d3.select(event.currentTarget)
-                .style('opacity', 0.8)
-                .attr('stroke-width', 2);
+                .classed('hovered', true);
             showTooltip(event, pcpTooltipHtml(d));
         })
         .on('mousemove', (event, d) => showTooltip(event, pcpTooltipHtml(d)))
         .on('mouseout', (event) => {
             d3.select(event.currentTarget)
-                .style('opacity', 0.2)
-                .attr('stroke-width', 1);
+                .classed('hovered', false);
             hideTooltip();
         });
 

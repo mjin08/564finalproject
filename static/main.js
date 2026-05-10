@@ -836,6 +836,16 @@ function drawPCP() {
     const airportCategoryMap = getCurrentAirportCategoryMap();
 
     const dimensions = ['AVG_CANCELLED', 'PRCP', 'SNOW', 'ELEVATION', 'STAFFING_RATIO', 'AVG_DEP_DELAY_NEW', 'AVG_ARR_DELAY_NEW', 'TAVG'];
+    const pcpAxisShortLabels = {
+        AVG_CANCELLED: 'Cancel Rate (%)',
+        PRCP: 'Precip (in)',
+        SNOW: 'Snow (in)',
+        ELEVATION: 'Elevation (ft)',
+        STAFFING_RATIO: 'Staffing Ratio',
+        AVG_DEP_DELAY_NEW: 'Avg Dep Delay (min)',
+        AVG_ARR_DELAY_NEW: 'Avg Arr Delay (min)',
+        TAVG: 'Avg Temp (F)'
+    };
     const y = {};
     dimensions.forEach(d => {
         y[d] = d3.scaleLinear()
@@ -954,12 +964,12 @@ function drawPCP() {
         d3.select(this).call(d3.axisLeft(y[d]).ticks(5));
     });
 
-    axis.append("text")
-        .style("text-anchor", "middle")
-        .attr("y", -10)
-        .text(d => getVariableLabel(d))
-        .style("fill", "black")
-        .style("font-size", "10px");
+    axis.append('text')
+        .style('text-anchor', 'middle')
+        .attr('y', -10)
+        .style('fill', 'black')
+        .style('font-size', '10px')
+        .text(d => pcpAxisShortLabels[d] || getVariableLabel(d));
 }
 
 // Global brushing sync

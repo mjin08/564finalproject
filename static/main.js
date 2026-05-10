@@ -311,6 +311,8 @@ async function drawMap() {
     container.selectAll('*').remove();
     const width = container.node().clientWidth;
     const height = container.node().clientHeight;
+    const selectedAirport = d3.select('#airport-select').property('value');
+    const selectedYear = d3.select('#year-select').property('value');
 
     const svg = container.append('svg').attr('width', width).attr('height', height);
     const mapLayer = svg.append('g');
@@ -338,8 +340,17 @@ async function drawMap() {
         d => d.ORIGIN
     ).map(([k, v]) => v);
 
+    // Keep bubble sizes stable when an airport is selected by scaling against
+    // the full year-filtered airport set (not the airport-filtered view).
+    const mapScaleData = allData.filter(d => selectedYear === 'all' || String(d.YEAR) === selectedYear);
+    const mapScaleByAirport = d3.rollups(
+        mapScaleData,
+        v => d3.sum(v, d => d.SUM_FLIGHTS),
+        d => d.ORIGIN
+    ).map(([origin, sumFlights]) => ({ origin, sumFlights }));
+
     const sizeScale = d3.scaleSqrt()
-        .domain([0, d3.max(airportData, d => d.sumFlights)])
+        .domain([0, d3.max(mapScaleByAirport, d => d.sumFlights) || 1])
         .range([2, 15]);
 
     mapLayer.selectAll('.airport-dot')
@@ -351,8 +362,8 @@ async function drawMap() {
         .attr('cy', d => projection([d.lon, d.lat])?.[1])
         .attr('r', d => sizeScale(d.sumFlights))
         .attr('fill', d => delayColorScale(d.avgDelay))
-        .attr('stroke', 'white')
-        .attr('stroke-width', 1)
+        .attr('stroke', d => selectedAirport !== 'all' && d.origin === selectedAirport ? 'black' : 'white')
+        .attr('stroke-width', d => selectedAirport !== 'all' && d.origin === selectedAirport ? 2 : 1)
         .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Avg Delay: ${d.avgDelay.toFixed(1)}m<br>Flights: ${d.sumFlights}`))
         .on('mouseout', hideTooltip)
         .on('click', (event, d) => {

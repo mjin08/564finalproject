@@ -56,16 +56,18 @@
             <div id="ts-viz" class="viz-content"></div>
         </div>
 
-        <!-- Weather Scatter -->
-        <div class="viz-panel" id="weather-panel">
-            <h3>Precipitation vs. Delay</h3>
-            <div id="weather-viz" class="viz-content"></div>
-        </div>
-
-        <!-- Staffing Scatter -->
-        <div class="viz-panel" id="staffing-panel">
-            <h3>Staffing Ratio vs. Delay</h3>
-            <div id="staffing-viz" class="viz-content"></div>
+        <!-- Configurable Scatter -->
+        <div class="viz-panel" id="scatter-panel">
+            <h3>
+                Variable Scatter
+                <span class="scatter-selectors">
+                    X:
+                    <select id="scatter-x-select" title="Scatter plot X axis variable" aria-label="Scatter plot X axis variable"></select>
+                    Y:
+                    <select id="scatter-y-select" title="Scatter plot Y axis variable" aria-label="Scatter plot Y axis variable"></select>
+                </span>
+            </h3>
+            <div id="scatter-viz" class="viz-content"></div>
         </div>
 
         <!-- Ranked Bar Chart -->

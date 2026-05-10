@@ -16,6 +16,16 @@ const airportSizeCategoryColors = {
     medium: '#2563eb',
     large: '#9333ea'
 };
+const scatterVariableOptions = [
+    { key: 'PRCP', label: 'Precipitation (in)' },
+    { key: 'SNOW', label: 'Snowfall' },
+    { key: 'STAFFING_RATIO', label: 'Staffing Ratio' },
+    { key: 'AVG_CANCELLED', label: 'Cancellation Rate' },
+    { key: 'AVG_DEP_DELAY_NEW', label: 'Avg Departure Delay (min)' },
+    { key: 'AVG_ARR_DELAY_NEW', label: 'Avg Arrival Delay (min)' },
+    { key: 'TAVG', label: 'Avg Temperature' },
+    { key: 'ELEVATION', label: 'Elevation' }
+];
 
 // Initialize
 document.addEventListener('DOMContentLoaded', async () => {
@@ -60,9 +70,42 @@ function setupControls() {
     d3.select('#reset-brushes').on('click', resetBrushes);
     d3.select('#reset-zoom').on('click', resetMapZoom);
     d3.select('#reset-all').on('click', resetAll);
-    
+
+    setupScatterControls();
     updateRecordCount();
     renderCategoryLegend();
+}
+
+function setupScatterControls() {
+    const xSelect = d3.select('#scatter-x-select');
+    const ySelect = d3.select('#scatter-y-select');
+    if (xSelect.empty() || ySelect.empty()) return;
+
+    xSelect.selectAll('option')
+        .data(scatterVariableOptions)
+        .enter()
+        .append('option')
+        .attr('value', d => d.key)
+        .text(d => d.label);
+
+    ySelect.selectAll('option')
+        .data(scatterVariableOptions)
+        .enter()
+        .append('option')
+        .attr('value', d => d.key)
+        .text(d => d.label);
+
+    xSelect.property('value', 'PRCP');
+    ySelect.property('value', 'AVG_ARR_DELAY_NEW');
+
+    function onScatterAxisChange() {
+        brushes.variable = null;
+        drawConfigurableScatter();
+        syncBrushes();
+    }
+
+    xSelect.on('change', onScatterAxisChange);
+    ySelect.on('change', onScatterAxisChange);
 }
 
 function renderCategoryLegend() {
@@ -138,8 +181,7 @@ function resetAll() {
 function initDashboard() {
     drawMap();
     drawTimeSeries();
-    drawWeatherScatter();
-    drawStaffingScatter();
+    drawConfigurableScatter();
     drawBarChart();
     drawPCP();
 }
@@ -460,12 +502,13 @@ function drawTimeSeries() {
     brushG.lower();
 }
 
-function drawWeatherScatter() {
-    drawScatter('#weather-viz', 'PRCP', 'AVG_ARR_DELAY_NEW', 'Precipitation (in)', 'Delay (min)', 'weather');
-}
+function drawConfigurableScatter() {
+    const xKey = d3.select('#scatter-x-select').property('value') || 'PRCP';
+    const yKey = d3.select('#scatter-y-select').property('value') || 'AVG_ARR_DELAY_NEW';
+    const xLabel = scatterVariableOptions.find(d => d.key === xKey)?.label || xKey;
+    const yLabel = scatterVariableOptions.find(d => d.key === yKey)?.label || yKey;
 
-function drawStaffingScatter() {
-    drawScatter('#staffing-viz', 'STAFFING_RATIO', 'AVG_ARR_DELAY_NEW', 'Staffing Ratio', 'Delay (min)', 'staffing');
+    drawScatter('#scatter-viz', xKey, yKey, xLabel, yLabel, 'variable');
 }
 
 function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {

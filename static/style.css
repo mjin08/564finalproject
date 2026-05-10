@@ -121,6 +121,27 @@ main {
   color: var(--secondary);
   border-bottom: 1px solid var(--border);
   padding-bottom: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.scatter-selectors {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.scatter-selectors select {
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  background: #fff;
+  color: var(--text);
 }
 
 .viz-content {
@@ -139,14 +160,9 @@ main {
   grid-column: 2 / 4;
 }
 
-#weather-panel {
+#scatter-panel {
   grid-row: 2 / 3;
-  grid-column: 2 / 3;
-}
-
-#staffing-panel {
-  grid-row: 2 / 3;
-  grid-column: 3 / 4;
+  grid-column: 2 / 4;
 }
 
 #bar-panel {

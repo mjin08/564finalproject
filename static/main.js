@@ -400,10 +400,10 @@ function drawBarChart() {
     const aggDataByDelay = d3.rollups(filteredData,
         v => ({
             avgDelay: d3.mean(v, d => d.AVG_ARR_DELAY_NEW),
-            avgFlights: d3.mean(v, d => d.SUM_FLIGHTS)
+            totalFlights: d3.sum(v, d => d.SUM_FLIGHTS)
         }),
         d => d.ORIGIN
-    ).map(([origin, stats]) => ({ origin, val: stats.avgDelay, flights: stats.avgFlights }))
+    ).map(([origin, stats]) => ({ origin, val: stats.avgDelay, totalFlights: stats.totalFlights }))
     .sort((a, b) => b.val - a.val)
     .slice(0, 10);
 
@@ -425,7 +425,7 @@ function drawBarChart() {
         .attr('height', yLeft.bandwidth())
         .attr('width', d => xLeft(d.val))
         .attr('fill', d => delayColorScale(d.val))
-        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Avg Delay: ${d.val.toFixed(1)}m<br>Avg Flights: ${d.flights.toFixed(0)}`))
+        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Avg Delay: ${d.val.toFixed(1)}m<br>Total Flights: ${d.totalFlights.toFixed(0)}`))
         .on('mouseout', hideTooltip)
         .on('click', (event, d) => {
             d3.select('#airport-select').property('value', d.origin);
@@ -436,19 +436,18 @@ function drawBarChart() {
     const airportScaleData = d3.rollups(filteredData,
         v => ({
             avgDelay: d3.mean(v, d => d.AVG_ARR_DELAY_NEW),
-            avgFlights: d3.mean(v, d => d.SUM_FLIGHTS)
+            totalFlights: d3.sum(v, d => d.SUM_FLIGHTS)
         }),
         d => d.ORIGIN
     ).map(([origin, stats]) => ({
         origin,
         avgDelay: stats.avgDelay,
-        avgFlights: stats.avgFlights,
-        delayPer100Flights: stats.avgFlights > 0 ? (stats.avgDelay / (stats.avgFlights / 100)) : 0
+        totalFlights: stats.totalFlights
     }));
 
     const gRight = svg.append('g').attr('transform', `translate(${chartWidth + margins.left},${margins.top})`);
     const xRight = d3.scaleLinear()
-        .domain([0, d3.max(airportScaleData, d => d.avgFlights) * 1.05 || 1])
+        .domain([0, d3.max(airportScaleData, d => d.totalFlights) * 1.05 || 1])
         .range([0, innerWidth]);
     const yRight = d3.scaleLinear()
         .domain([0, d3.max(airportScaleData, d => d.avgDelay) * 1.1 || 10])
@@ -457,19 +456,19 @@ function drawBarChart() {
     gRight.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(xRight).ticks(5));
     gRight.append('g').call(d3.axisLeft(yRight).ticks(5));
 
-    gRight.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Flights per Month (Airport Size)');
+    gRight.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Total Flights (Airport Size)');
     gRight.append('text').attr('transform', 'rotate(-90)').attr('x', -innerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
 
     gRight.selectAll('.airport-scale-dot')
         .data(airportScaleData)
         .enter().append('circle')
         .attr('class', 'airport-scale-dot')
-        .attr('cx', d => xRight(d.avgFlights))
+        .attr('cx', d => xRight(d.totalFlights))
         .attr('cy', d => yRight(d.avgDelay))
         .attr('r', 5)
         .attr('fill', d => delayColorScale(Math.min(d.avgDelay, 30)))
         .attr('opacity', 0.85)
-        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Avg Flights: ${d.avgFlights.toFixed(0)}<br>Avg Delay: ${d.avgDelay.toFixed(1)}m<br>Delay per 100 Flights: ${d.delayPer100Flights.toFixed(2)}`))
+        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Total Flights: ${d.totalFlights.toFixed(0)}<br>Avg Delay: ${d.avgDelay.toFixed(1)}m`))
         .on('mouseout', hideTooltip)
         .on('click', (event, d) => {
             d3.select('#airport-select').property('value', d.origin);

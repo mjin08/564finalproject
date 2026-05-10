@@ -256,7 +256,7 @@ function drawTimeSeries() {
     g.append('g').call(d3.axisLeft(y));
 
     const line = d3.line().x(d => x(d.date)).y(d => y(d.val));
-    const averageLineColor = '#0f766e';
+    const averageLineColor = '#7c3aed';
 
     g.append('g')
         .attr('class', 'airport-lines')

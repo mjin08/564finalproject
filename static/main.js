@@ -71,7 +71,7 @@ function resetBrushes() {
     brushes = {};
     d3.selectAll('.brush').call(d3.brush().move, null);
     d3.selectAll('.brush-x').call(d3.brushX().move, null);
-    updateHighlighting();
+    syncBrushes();
 }
 
 function initDashboard() {

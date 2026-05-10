@@ -18,13 +18,13 @@ const airportSizeCategoryColors = {
 };
 const scatterVariableOptions = [
     { key: 'PRCP', label: 'Precipitation (in)' },
-    { key: 'SNOW', label: 'Snowfall' },
-    { key: 'STAFFING_RATIO', label: 'Staffing Ratio' },
-    { key: 'AVG_CANCELLED', label: 'Cancellation Rate' },
+    { key: 'SNOW', label: 'Snowfall (in)' },
+    { key: 'STAFFING_RATIO', label: 'Staffing Ratio (actual/expected)' },
+    { key: 'AVG_CANCELLED', label: 'Cancellation Rate (%)' },
     { key: 'AVG_DEP_DELAY_NEW', label: 'Avg Departure Delay (min)' },
     { key: 'AVG_ARR_DELAY_NEW', label: 'Avg Arrival Delay (min)' },
-    { key: 'TAVG', label: 'Avg Temperature' },
-    { key: 'ELEVATION', label: 'Elevation' }
+    { key: 'TAVG', label: 'Avg Temperature (F)' },
+    { key: 'ELEVATION', label: 'Elevation (ft)' }
 ];
 
 // Initialize
@@ -764,27 +764,27 @@ function drawPCP() {
 
     const dimensions = ['AVG_CANCELLED', 'PRCP', 'SNOW', 'ELEVATION', 'STAFFING_RATIO', 'AVG_DEP_DELAY_NEW', 'AVG_ARR_DELAY_NEW', 'TAVG'];
     const friendlyNames = {
-        SUM_FLIGHTS: 'Total Flights',
-        AVG_DISTANCE: 'Avg Distance',
-        AVG_AIR_TIME: 'Avg Air Time',
-        SUM_DIVERTED: 'Total Diverted',
-        AVG_CANCELLED: 'Cancellation Rate',
-        AVG_ARR_DEL15: 'Arr. Delayed >15min',
-        AVG_DEP_DEL15: 'Dep. Delayed >15min',
-        AVG_ARR_DELAY_NEW: 'Avg Arr. Delay',
-        AVG_DEP_DELAY_NEW: 'Avg Dep. Delay',
-        TAVG: 'Avg Temp',
-        TMAX: 'Max Temp',
-        TMIN: 'Min Temp',
-        PRCP: 'Precipitation',
-        SNOW: 'Snowfall',
+        SUM_FLIGHTS: 'Total Flights (count)',
+        AVG_DISTANCE: 'Avg Distance (mi)',
+        AVG_AIR_TIME: 'Avg Air Time (min)',
+        SUM_DIVERTED: 'Total Diverted (count)',
+        AVG_CANCELLED: 'Cancellation Rate (%)',
+        AVG_ARR_DEL15: 'Arr. Delayed >15min (%)',
+        AVG_DEP_DEL15: 'Dep. Delayed >15min (%)',
+        AVG_ARR_DELAY_NEW: 'Avg Arr. Delay (min)',
+        AVG_DEP_DELAY_NEW: 'Avg Dep. Delay (min)',
+        TAVG: 'Avg Temp (F)',
+        TMAX: 'Max Temp (F)',
+        TMIN: 'Min Temp (F)',
+        PRCP: 'Precipitation (in)',
+        SNOW: 'Snowfall (in)',
         ORIGIN: 'Airport',
         ORIGIN_CITY_NAME: 'City',
         ORIGIN_STATE_ABR: 'State',
-        ELEVATION: 'Elevation',
-        EXPECTED_STAFFING: 'Expected Staffing',
-        ACTUAL_STAFFING: 'Actual Staffing',
-        STAFFING_RATIO: 'Staffing Ratio',
+        ELEVATION: 'Elevation (ft)',
+        EXPECTED_STAFFING: 'Expected Staffing (count)',
+        ACTUAL_STAFFING: 'Actual Staffing (count)',
+        STAFFING_RATIO: 'Staffing Ratio (actual/expected)',
         YEAR: 'Year',
         MONTH: 'Month',
     };

@@ -14,7 +14,7 @@ const analyticalAccent = '#3b82f6';
 const airportSizeCategoryColors = {
     small: '#16a34a',
     medium: '#2563eb',
-    large: '#f97316'
+    large: '#9333ea'
 };
 
 // Initialize
@@ -358,7 +358,7 @@ function drawTimeSeries() {
     g.append('g').call(d3.axisLeft(y));
 
     const line = d3.line().x(d => x(d.date)).y(d => y(d.val));
-    const averageLineColor = '#7c3aed';
+    const averageLineColor = '#1f2937';
 
     g.append('g')
         .attr('class', 'airport-lines')

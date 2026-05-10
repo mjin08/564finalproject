@@ -187,6 +187,10 @@ function applyFilters() {
     const airport = d3.select('#airport-select').property('value');
     const year = d3.select('#year-select').property('value');
 
+    // Base filter changes (dropdown/map click) should reset any active linked brushes.
+    brushes = {};
+    d3.select('body').classed('pcp-filter-active', false);
+
     filteredData = allData.filter(d => {
         const matchAirport = airport === 'all' || d.ORIGIN === airport;
         const matchYear = year === 'all' || String(d.YEAR) === year;

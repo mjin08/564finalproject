@@ -282,6 +282,12 @@ function getAirportCategoryLabel(origin, categoryMap) {
     return category.charAt(0).toUpperCase() + category.slice(1);
 }
 
+function getCurrentAirportCategoryMap() {
+    const selectedYear = d3.select('#year-select').property('value');
+    const clusteringData = allData.filter(d => selectedYear === 'all' || String(d.YEAR) === selectedYear);
+    return getAirportSizeCategoryMap(clusteringData);
+}
+
 // Linked Brushing Core
 function updateHighlighting() {
     const isBrushed = Object.values(brushes).some(b => b !== null);
@@ -383,7 +389,7 @@ function drawTimeSeries() {
 
     const selectedYear = d3.select('#year-select').property('value');
     const selectedAirport = d3.select('#airport-select').property('value');
-    const airportCategoryMap = getAirportSizeCategoryMap(filteredData);
+    const airportCategoryMap = getCurrentAirportCategoryMap();
     const averageBaseData = allData.filter(d => selectedYear === 'all' || String(d.YEAR) === selectedYear);
 
     const aggData = d3.rollups(averageBaseData,
@@ -520,7 +526,7 @@ function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
     const svg = container.append('svg').attr('width', width).attr('height', height);
     const innerWidth = width - margins.left - margins.right;
     const innerHeight = height - margins.top - margins.bottom;
-    const airportCategoryMap = getAirportSizeCategoryMap(filteredData);
+    const airportCategoryMap = getCurrentAirportCategoryMap();
 
     const g = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
 
@@ -574,7 +580,7 @@ function drawBarChart() {
     const chartWidth = width / 2;
     const innerWidth = chartWidth - margins.left - margins.right;
     const innerHeight = height - margins.top - margins.bottom;
-    const airportCategoryMap = getAirportSizeCategoryMap(filteredData);
+    const airportCategoryMap = getCurrentAirportCategoryMap();
 
     // Left chart: Top 10 by average delay
     const aggDataByDelay = d3.rollups(filteredData,
@@ -678,7 +684,7 @@ function drawPCP() {
 
     const g = svg.append('g').attr('transform', `translate(${pcpMargins.left},${pcpMargins.top})`);
 
-    const airportCategoryMap = getAirportSizeCategoryMap(filteredData);
+    const airportCategoryMap = getCurrentAirportCategoryMap();
 
     const dimensions = ['AVG_CANCELLED', 'PRCP', 'SNOW', 'ELEVATION', 'STAFFING_RATIO', 'AVG_DEP_DELAY_NEW', 'AVG_ARR_DELAY_NEW', 'TAVG'];
     const friendlyNames = {

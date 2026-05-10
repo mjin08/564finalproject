@@ -385,6 +385,16 @@ function drawPCP() {
         return d3.line()(dimensions.map(p => [x(p), y[p](d[p])]));
     }
 
+    function pcpTooltipHtml(d) {
+        const monthLabel = String(d.MONTH).padStart(2, '0');
+        const valueRows = dimensions.map(key => {
+            const value = Number.isFinite(+d[key]) ? (+d[key]).toFixed(2) : d[key];
+            return `${friendlyNames[key] || key}: ${value}`;
+        }).join('<br>');
+
+        return `<strong>${d.ORIGIN}</strong> (${d.YEAR}-${monthLabel})<br>${valueRows}`;
+    }
+
     g.selectAll(".pcp-path")
         .data(filteredData)
         .enter().append("path")
@@ -393,7 +403,21 @@ function drawPCP() {
         .style("fill", "none")
         .style("stroke", d => analyticalColorScale(d.AVG_ARR_DELAY_NEW))
         .style("opacity", 0.2)
-        .attr("stroke-width", 1);
+        .attr("stroke-width", 1)
+        .style('pointer-events', 'stroke')
+        .on('mouseover', (event, d) => {
+            d3.select(event.currentTarget)
+                .style('opacity', 0.8)
+                .attr('stroke-width', 2);
+            showTooltip(event, pcpTooltipHtml(d));
+        })
+        .on('mousemove', (event, d) => showTooltip(event, pcpTooltipHtml(d)))
+        .on('mouseout', (event) => {
+            d3.select(event.currentTarget)
+                .style('opacity', 0.2)
+                .attr('stroke-width', 1);
+            hideTooltip();
+        });
 
     dimensions.forEach(d => {
         const axisG = g.append("g")

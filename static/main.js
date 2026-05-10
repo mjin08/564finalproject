@@ -385,9 +385,14 @@ function drawPCP() {
     });
 
     const x = d3.scalePoint().range([0, innerWidth]).domain(dimensions);
+    const dragging = {};
+
+    function position(dim) {
+        return dragging[dim] == null ? x(dim) : dragging[dim];
+    }
 
     function path(d) {
-        return d3.line()(dimensions.map(p => [x(p), y[p](d[p])]));
+        return d3.line()(dimensions.map(p => [position(p), y[p](d[p])]));
     }
 
     function pcpTooltipHtml(d) {
@@ -400,7 +405,9 @@ function drawPCP() {
         return `<strong>${d.ORIGIN}</strong> (${d.YEAR}-${monthLabel})<br>${valueRows}`;
     }
 
-    g.selectAll(".pcp-path")
+    const paths = g.append('g')
+        .attr('class', 'pcp-paths')
+        .selectAll(".pcp-path")
         .data(filteredData)
         .enter().append("path")
         .attr("class", "pcp-path")
@@ -424,18 +431,52 @@ function drawPCP() {
             hideTooltip();
         });
 
-    dimensions.forEach(d => {
-        const axisG = g.append("g")
-            .attr("transform", `translate(${x(d)},0)`)
-            .call(d3.axisLeft(y[d]).ticks(5));
-        
-        axisG.append("text")
-            .style("text-anchor", "middle")
-            .attr("y", -10)
-            .text(friendlyNames[d] || d)
-            .style("fill", "black")
-            .style("font-size", "10px");
+    const axis = g.append('g')
+        .attr('class', 'pcp-axes')
+        .selectAll('.pcp-axis')
+        .data(dimensions, d => d)
+        .enter()
+        .append('g')
+        .attr('class', 'pcp-axis')
+        .attr('transform', d => `translate(${x(d)},0)`)
+        .style('cursor', 'grab')
+        .call(d3.drag()
+            .on('start', (event, d) => {
+                dragging[d] = x(d);
+                d3.select(event.currentTarget).style('cursor', 'grabbing');
+            })
+            .on('drag', (event, d) => {
+                dragging[d] = Math.max(0, Math.min(innerWidth, event.x));
+                dimensions.sort((a, b) => position(a) - position(b));
+                x.domain(dimensions);
+
+                axis.attr('transform', p => `translate(${position(p)},0)`);
+                paths.attr('d', path);
+            })
+            .on('end', (event, d) => {
+                delete dragging[d];
+                d3.select(event.currentTarget).style('cursor', 'grab');
+
+                axis.transition()
+                    .duration(200)
+                    .attr('transform', p => `translate(${x(p)},0)`);
+
+                paths.transition()
+                    .duration(200)
+                    .attr('d', path);
+            })
+        );
+
+    axis.each(function(d) {
+        d3.select(this).call(d3.axisLeft(y[d]).ticks(5));
     });
+
+    axis.append("text")
+        .style("text-anchor", "middle")
+        .attr("y", -10)
+        .text(d => friendlyNames[d] || d)
+        .style("fill", "black")
+        .style("font-size", "10px");
 }
 
 // Global brushing sync

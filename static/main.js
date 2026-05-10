@@ -3,6 +3,8 @@ let allData = [];
 let filteredData = [];
 let airportList = [];
 let brushes = {}; // To store brush states for each chart
+let mapSvg = null;
+let mapZoomBehavior = null;
 
 const margins = { top: 20, right: 30, bottom: 50, left: 60 };
 const delayColorScale = d3.scaleSequential(d3.interpolateYlOrRd).domain([0, 30]);
@@ -45,6 +47,7 @@ function setupControls() {
     airportSelect.on('change', applyFilters);
     d3.select('#year-select').on('change', applyFilters);
     d3.select('#reset-brushes').on('click', resetBrushes);
+    d3.select('#reset-zoom').on('click', resetMapZoom);
     
     updateRecordCount();
 }
@@ -72,6 +75,11 @@ function resetBrushes() {
     d3.selectAll('.brush').call(d3.brush().move, null);
     d3.selectAll('.brush-x').call(d3.brushX().move, null);
     syncBrushes();
+}
+
+function resetMapZoom() {
+    if (!mapSvg || !mapZoomBehavior) return;
+    mapSvg.transition().duration(300).call(mapZoomBehavior.transform, d3.zoomIdentity);
 }
 
 function initDashboard() {
@@ -108,13 +116,14 @@ async function drawMap() {
     const height = container.node().clientHeight;
 
     const svg = container.append('svg').attr('width', width).attr('height', height);
+    const mapLayer = svg.append('g');
     
     // Load US TopoJSON
     const us = await d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json');
     const projection = d3.geoAlbersUsa().scale(width * 1.3).translate([width / 2, height / 2]);
     const path = d3.geoPath().projection(projection);
 
-    svg.append('path')
+    mapLayer.append('path')
         .datum(topojson.feature(us, us.objects.states))
         .attr('d', path)
         .attr('fill', '#f1f5f9')
@@ -136,7 +145,7 @@ async function drawMap() {
         .domain([0, d3.max(airportData, d => d.sumFlights)])
         .range([2, 15]);
 
-    svg.selectAll('.airport-dot')
+    mapLayer.selectAll('.airport-dot')
         .data(airportData)
         .enter()
         .append('circle')
@@ -153,6 +162,17 @@ async function drawMap() {
             d3.select('#airport-select').property('value', d.origin);
             applyFilters();
         });
+
+    const zoom = d3.zoom()
+        .scaleExtent([1, 8])
+        .translateExtent([[0, 0], [width, height]])
+        .on('zoom', (event) => {
+            mapLayer.attr('transform', event.transform);
+        });
+
+    svg.call(zoom);
+    mapSvg = svg;
+    mapZoomBehavior = zoom;
 }
 
 function drawTimeSeries() {

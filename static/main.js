@@ -227,7 +227,9 @@ function drawTimeSeries() {
     ).map(([origin, values]) => ({ origin, values }));
 
     const x = d3.scaleTime().domain(d3.extent(aggData, d => d.date)).range([0, innerWidth]);
-    const y = d3.scaleLinear().domain([0, d3.max(aggData, d => d.val) * 1.1 || 10]).range([innerHeight, 0]);
+    const maxAverageVal = d3.max(aggData, d => d.val) || 0;
+    const maxAirportVal = d3.max(airportSeries, s => d3.max(s.values, v => v.val)) || 0;
+    const y = d3.scaleLinear().domain([0, Math.max(maxAverageVal, maxAirportVal) * 1.1 || 10]).range([innerHeight, 0]);
 
     const isAirportSelected = selectedAirport !== 'all';
     const airportOpacity = (origin) => {

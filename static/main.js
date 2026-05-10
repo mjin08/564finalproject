@@ -3,6 +3,7 @@ let allData = [];
 let filteredData = [];
 let airportList = [];
 let brushes = {}; // To store brush states for each chart
+let hideFiltered = false;
 let mapSvg = null;
 let mapZoomBehavior = null;
 
@@ -46,6 +47,10 @@ function setupControls() {
 
     airportSelect.on('change', applyFilters);
     d3.select('#year-select').on('change', applyFilters);
+    d3.select('#hide-filtered-toggle').on('change', (event) => {
+        hideFiltered = event.target.checked;
+        syncBrushes();
+    });
     d3.select('#reset-selections').on('click', resetSelections);
     d3.select('#reset-brushes').on('click', resetBrushes);
     d3.select('#reset-zoom').on('click', resetMapZoom);
@@ -91,6 +96,8 @@ function resetMapZoom() {
 }
 
 function resetAll() {
+    hideFiltered = false;
+    d3.select('#hide-filtered-toggle').property('checked', false);
     resetSelections();
     resetBrushes();
     resetMapZoom();
@@ -577,10 +584,26 @@ function syncBrushes() {
     const paths = d3.selectAll('.pcp-path');
     const rects = d3.selectAll('rect');
 
+    function applyHideMode() {
+        circles.style('display', function() {
+            const isFiltered = d3.select(this).classed('filtered');
+            return hideFiltered && isFiltered ? 'none' : null;
+        });
+        paths.style('display', function() {
+            const isFiltered = d3.select(this).classed('filtered');
+            return hideFiltered && isFiltered ? 'none' : null;
+        });
+        rects.style('display', function() {
+            const isFiltered = d3.select(this).classed('filtered');
+            return hideFiltered && isFiltered ? 'none' : null;
+        });
+    }
+
     if (activeFilters.length === 0) {
         circles.classed('filtered', false);
         paths.classed('filtered', false);
         rects.classed('filtered', false);
+        applyHideMode();
         return;
     }
 
@@ -597,6 +620,8 @@ function syncBrushes() {
         const isSelected = activeFilters.every(f => f(d));
         d3.select(this).classed('filtered', !isSelected);
     });
+
+    applyHideMode();
 
     // Aggregated points (Map, Bar, TS) - Highlight if ANY record matches? 
     // Or just let them be for now to avoid confusion.

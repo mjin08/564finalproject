@@ -208,6 +208,11 @@ path.pcp-path:not(.filtered) {
   stroke-width: 1.5px;
 }
 
+body.pcp-filter-active path.pcp-path:not(.filtered) {
+  opacity: 0.95;
+  stroke-width: 2.5px;
+}
+
 path.pcp-path.hovered {
   opacity: 0.95 !important;
   stroke-width: 2.5px !important;

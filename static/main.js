@@ -837,6 +837,8 @@ function syncBrushes() {
     const activeFilters = Object.entries(brushes)
         .filter(([id, f]) => f !== null)
         .map(([id, f]) => f);
+    const hasActiveFilters = activeFilters.length > 0;
+    d3.select('body').classed('pcp-filter-active', hasActiveFilters);
     
     // Select all markers from all charts
     const circles = d3.selectAll('circle');

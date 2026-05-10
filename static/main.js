@@ -46,8 +46,10 @@ function setupControls() {
 
     airportSelect.on('change', applyFilters);
     d3.select('#year-select').on('change', applyFilters);
+    d3.select('#reset-selections').on('click', resetSelections);
     d3.select('#reset-brushes').on('click', resetBrushes);
     d3.select('#reset-zoom').on('click', resetMapZoom);
+    d3.select('#reset-all').on('click', resetAll);
     
     updateRecordCount();
 }
@@ -77,9 +79,21 @@ function resetBrushes() {
     syncBrushes();
 }
 
+function resetSelections() {
+    d3.select('#airport-select').property('value', 'all');
+    d3.select('#year-select').property('value', 'all');
+    applyFilters();
+}
+
 function resetMapZoom() {
     if (!mapSvg || !mapZoomBehavior) return;
     mapSvg.transition().duration(300).call(mapZoomBehavior.transform, d3.zoomIdentity);
+}
+
+function resetAll() {
+    resetSelections();
+    resetBrushes();
+    resetMapZoom();
 }
 
 function initDashboard() {

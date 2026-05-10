@@ -165,9 +165,17 @@ main {
   grid-column: 2 / 4;
 }
 
-#bar-panel {
+#bar-panels {
   grid-row: 3 / 4;
   grid-column: 1 / 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+#bar-panels .viz-panel {
+  min-height: 0;
 }
 
 #pcp-panel {

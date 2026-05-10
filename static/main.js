@@ -690,15 +690,25 @@ function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
 }
 
 function drawBarChart() {
-    const container = d3.select('#bar-viz');
-    container.selectAll('*').remove();
-    const width = container.node().clientWidth;
-    const height = container.node().clientHeight;
+    const topDelayContainer = d3.select('#top-delay-viz');
+    const airportSizeContainer = d3.select('#airport-size-viz');
+    if (topDelayContainer.empty() || airportSizeContainer.empty()) return;
 
-    const svg = container.append('svg').attr('width', width).attr('height', height);
-    const chartWidth = width / 2;
-    const innerWidth = chartWidth - margins.left - margins.right;
-    const innerHeight = height - margins.top - margins.bottom;
+    topDelayContainer.selectAll('*').remove();
+    airportSizeContainer.selectAll('*').remove();
+
+    const topDelayWidth = topDelayContainer.node().clientWidth;
+    const topDelayHeight = topDelayContainer.node().clientHeight;
+    const airportSizeWidth = airportSizeContainer.node().clientWidth;
+    const airportSizeHeight = airportSizeContainer.node().clientHeight;
+
+    const topDelaySvg = topDelayContainer.append('svg').attr('width', topDelayWidth).attr('height', topDelayHeight);
+    const airportSizeSvg = airportSizeContainer.append('svg').attr('width', airportSizeWidth).attr('height', airportSizeHeight);
+
+    const topDelayInnerWidth = topDelayWidth - margins.left - margins.right;
+    const topDelayInnerHeight = topDelayHeight - margins.top - margins.bottom;
+    const airportSizeInnerWidth = airportSizeWidth - margins.left - margins.right;
+    const airportSizeInnerHeight = airportSizeHeight - margins.top - margins.bottom;
     const airportCategoryMap = getCurrentAirportCategoryMap();
 
     // Left chart: Top 10 by average delay
@@ -712,15 +722,15 @@ function drawBarChart() {
     .sort((a, b) => b.val - a.val)
     .slice(0, 10);
 
-    const gLeft = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
-    const yLeft = d3.scaleBand().domain(aggDataByDelay.map(d => d.origin)).range([0, innerHeight]).padding(0.2);
-    const xLeft = d3.scaleLinear().domain([0, d3.max(aggDataByDelay, d => d.val) || 10]).range([0, innerWidth]);
+    const gLeft = topDelaySvg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
+    const yLeft = d3.scaleBand().domain(aggDataByDelay.map(d => d.origin)).range([0, topDelayInnerHeight]).padding(0.2);
+    const xLeft = d3.scaleLinear().domain([0, d3.max(aggDataByDelay, d => d.val) || 10]).range([0, topDelayInnerWidth]);
 
     gLeft.append('g').call(d3.axisLeft(yLeft));
-    gLeft.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(xLeft).ticks(5));
+    gLeft.append('g').attr('transform', `translate(0,${topDelayInnerHeight})`).call(d3.axisBottom(xLeft).ticks(5));
     
-    gLeft.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
-    gLeft.append('text').attr('transform', 'rotate(-90)').attr('x', -innerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Airport');
+    gLeft.append('text').attr('x', topDelayInnerWidth / 2).attr('y', topDelayInnerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
+    gLeft.append('text').attr('transform', 'rotate(-90)').attr('x', -topDelayInnerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Airport');
 
     gLeft.selectAll('rect')
         .data(aggDataByDelay)
@@ -756,22 +766,22 @@ function drawBarChart() {
         totalFlights: stats.totalFlights
     }));
 
-    const gRight = svg.append('g').attr('transform', `translate(${chartWidth + margins.left},${margins.top})`);
+    const gRight = airportSizeSvg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
     const xRight = d3.scaleLinear()
         .domain([0, d3.max(airportScaleData, d => d.totalFlights) * 1.05 || 1])
-        .range([0, innerWidth]);
+        .range([0, airportSizeInnerWidth]);
     const yRight = d3.scaleLinear()
         .domain([0, d3.max(airportScaleData, d => d.avgDelay) * 1.1 || 10])
-        .range([innerHeight, 0]);
+        .range([airportSizeInnerHeight, 0]);
 
     const xRightAxis = d3.axisBottom(xRight)
         .ticks(3);
 
-    gRight.append('g').attr('transform', `translate(0,${innerHeight})`).call(xRightAxis);
+    gRight.append('g').attr('transform', `translate(0,${airportSizeInnerHeight})`).call(xRightAxis);
     gRight.append('g').call(d3.axisLeft(yRight).ticks(5));
 
-    gRight.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Total Flights');
-    gRight.append('text').attr('transform', 'rotate(-90)').attr('x', -innerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
+    gRight.append('text').attr('x', airportSizeInnerWidth / 2).attr('y', airportSizeInnerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Total Flights');
+    gRight.append('text').attr('transform', 'rotate(-90)').attr('x', -airportSizeInnerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
 
     gRight.selectAll('.airport-scale-dot')
         .data(airportScaleData)
@@ -796,7 +806,7 @@ function drawBarChart() {
         });
 
     const airportScaleBrush = d3.brush()
-        .extent([[0, 0], [innerWidth, innerHeight]])
+        .extent([[0, 0], [airportSizeInnerWidth, airportSizeInnerHeight]])
         .on('brush end', (event) => {
             if (!event.selection) {
                 brushes.airportScale = null;

@@ -68,6 +68,32 @@ header h1 {
   background-color: #2563eb;
 }
 
+.category-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.category-legend-title {
+  font-weight: 600;
+  color: var(--secondary);
+}
+
+.category-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.category-legend-swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.2);
+}
+
 main {
   flex-grow: 1;
   display: grid;

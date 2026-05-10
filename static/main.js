@@ -62,6 +62,33 @@ function setupControls() {
     d3.select('#reset-all').on('click', resetAll);
     
     updateRecordCount();
+    renderCategoryLegend();
+}
+
+function renderCategoryLegend() {
+    const legend = d3.select('#category-legend');
+    if (legend.empty()) return;
+
+    const items = [
+        { key: 'small', label: 'Small' },
+        { key: 'medium', label: 'Medium' },
+        { key: 'large', label: 'Large' }
+    ];
+
+    legend.selectAll('*').remove();
+    legend.append('span').attr('class', 'category-legend-title').text('Airport Size:');
+
+    const item = legend.selectAll('.category-legend-item')
+        .data(items)
+        .enter()
+        .append('span')
+        .attr('class', 'category-legend-item');
+
+    item.append('span')
+        .attr('class', 'category-legend-swatch')
+        .style('background-color', d => airportSizeCategoryColors[d.key]);
+
+    item.append('span').text(d => d.label);
 }
 
 function updateRecordCount() {

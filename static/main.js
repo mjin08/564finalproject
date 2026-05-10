@@ -997,6 +997,7 @@ function syncBrushes() {
     // Select all markers from all charts
     const circles = d3.selectAll('circle');
     const paths = d3.selectAll('.pcp-path');
+    const airportLines = d3.selectAll('.airport-line');
     const rects = d3.selectAll('rect');
 
     function applyHideMode() {
@@ -1005,6 +1006,10 @@ function syncBrushes() {
             return hideFiltered && isFiltered ? 'none' : null;
         });
         paths.style('display', function() {
+            const isFiltered = d3.select(this).classed('filtered');
+            return hideFiltered && isFiltered ? 'none' : null;
+        });
+        airportLines.style('display', function() {
             const isFiltered = d3.select(this).classed('filtered');
             return hideFiltered && isFiltered ? 'none' : null;
         });
@@ -1017,6 +1022,7 @@ function syncBrushes() {
     if (activeFilters.length === 0) {
         circles.classed('filtered', false);
         paths.classed('filtered', false);
+        airportLines.classed('filtered', false);
         rects.classed('filtered', false);
         applyHideMode();
         return;
@@ -1058,6 +1064,11 @@ function syncBrushes() {
             if (!origin) return;
             d3.select(this).classed('filtered', !selectedOrigins.has(origin));
         });
+
+    airportLines.each(function(d) {
+        if (!d || !d.origin) return;
+        d3.select(this).classed('filtered', !selectedOrigins.has(d.origin));
+    });
 
     applyHideMode();
 

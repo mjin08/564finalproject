@@ -203,11 +203,11 @@ circle {
 }
 
 circle.filtered {
-  opacity: 0.1 !important;
+  opacity: 0.2 !important;
 }
 
 path.filtered {
-  opacity: 0.05 !important;
+  opacity: 0.25 !important;
   stroke-width: 1px !important;
 }
 

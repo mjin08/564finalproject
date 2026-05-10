@@ -156,7 +156,7 @@ main {
 }
 
 #ts-panel {
-  grid-row: 1 / 2;
+  grid-row: 3 / 4;
   grid-column: 2 / 4;
 }
 
@@ -171,7 +171,7 @@ main {
 }
 
 #pcp-panel {
-  grid-row: 3 / 4;
+  grid-row: 1 / 2;
   grid-column: 2 / 4;
 }
 

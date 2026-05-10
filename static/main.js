@@ -270,9 +270,7 @@ function drawTimeSeries() {
         .attr('stroke-opacity', d => airportOpacity(d.origin))
         .attr('stroke-width', d => airportLineWidth(d.origin))
         .attr('d', d => line(d.values))
-        .style('pointer-events', d => airportOpacity(d.origin) < 1 ? 'none' : 'stroke')
-        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Monthly Delay Trend`))
-        .on('mouseout', hideTooltip);
+        .style('pointer-events', 'stroke');
 
     g.append('g')
         .attr('class', 'airport-trend-dots')
@@ -286,7 +284,7 @@ function drawTimeSeries() {
         .attr('r', d => airportPointRadius(d.origin))
         .attr('fill', analyticalAccent)
         .attr('opacity', d => airportOpacity(d.origin))
-        .style('pointer-events', d => airportOpacity(d.origin) < 1 ? 'none' : 'all')
+        .style('pointer-events', 'all')
         .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>${d3.timeFormat("%b %Y")(d.date)}: ${d.val.toFixed(1)}m`))
         .on('mouseout', hideTooltip);
 

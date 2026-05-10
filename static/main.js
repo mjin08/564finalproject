@@ -11,6 +11,11 @@ const margins = { top: 20, right: 30, bottom: 50, left: 60 };
 const delayColorScale = d3.scaleSequential(d3.interpolateYlOrRd).domain([0, 30]);
 const analyticalColorScale = d3.scaleSequential(d3.interpolateBlues).domain([0, 30]);
 const analyticalAccent = '#3b82f6';
+const airportSizeCategoryColors = {
+    small: '#16a34a',
+    medium: '#2563eb',
+    large: '#f97316'
+};
 
 // Initialize
 document.addEventListener('DOMContentLoaded', async () => {
@@ -110,6 +115,39 @@ function initDashboard() {
     drawStaffingScatter();
     drawBarChart();
     drawPCP();
+}
+
+function getAirportSizeCategoryMap(data) {
+    const airportTotals = d3.rollups(
+        data,
+        v => d3.sum(v, d => d.SUM_FLIGHTS),
+        d => d.ORIGIN
+    )
+        .map(([origin, totalFlights]) => ({ origin, totalFlights }))
+        .sort((a, b) => a.totalFlights - b.totalFlights);
+
+    const categoryMap = new Map();
+    if (airportTotals.length === 0) return categoryMap;
+
+    const firstCut = Math.ceil(airportTotals.length / 3);
+    const secondCut = Math.ceil((airportTotals.length * 2) / 3);
+
+    airportTotals.forEach((d, i) => {
+        const category = i < firstCut ? 'small' : i < secondCut ? 'medium' : 'large';
+        categoryMap.set(d.origin, category);
+    });
+
+    return categoryMap;
+}
+
+function getAirportCategoryColor(origin, categoryMap) {
+    const category = categoryMap.get(origin) || 'medium';
+    return airportSizeCategoryColors[category];
+}
+
+function getAirportCategoryLabel(origin, categoryMap) {
+    const category = categoryMap.get(origin) || 'medium';
+    return category.charAt(0).toUpperCase() + category.slice(1);
 }
 
 // Linked Brushing Core
@@ -213,6 +251,7 @@ function drawTimeSeries() {
 
     const selectedYear = d3.select('#year-select').property('value');
     const selectedAirport = d3.select('#airport-select').property('value');
+    const airportCategoryMap = getAirportSizeCategoryMap(filteredData);
     const averageBaseData = allData.filter(d => selectedYear === 'all' || String(d.YEAR) === selectedYear);
 
     const aggData = d3.rollups(averageBaseData,
@@ -266,7 +305,7 @@ function drawTimeSeries() {
         .append('path')
         .attr('class', 'airport-line')
         .attr('fill', 'none')
-        .attr('stroke', analyticalAccent)
+        .attr('stroke', d => getAirportCategoryColor(d.origin, airportCategoryMap))
         .attr('stroke-opacity', d => airportOpacity(d.origin))
         .attr('stroke-width', d => airportLineWidth(d.origin))
         .attr('d', d => line(d.values))
@@ -282,10 +321,13 @@ function drawTimeSeries() {
         .attr('cx', d => x(d.date))
         .attr('cy', d => y(d.val))
         .attr('r', d => airportPointRadius(d.origin))
-        .attr('fill', analyticalAccent)
+        .attr('fill', d => getAirportCategoryColor(d.origin, airportCategoryMap))
         .attr('opacity', d => airportOpacity(d.origin))
         .style('pointer-events', 'all')
-        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>${d3.timeFormat("%b %Y")(d.date)}: ${d.val.toFixed(1)}m`))
+        .on('mouseover', (event, d) => {
+            const category = getAirportCategoryLabel(d.origin, airportCategoryMap);
+            showTooltip(event, `<strong>${d.origin}</strong><br>Size: ${category}<br>${d3.timeFormat("%b %Y")(d.date)}: ${d.val.toFixed(1)}m`);
+        })
         .on('mouseout', hideTooltip);
 
     g.append('path')
@@ -345,6 +387,7 @@ function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
     const svg = container.append('svg').attr('width', width).attr('height', height);
     const innerWidth = width - margins.left - margins.right;
     const innerHeight = height - margins.top - margins.bottom;
+    const airportCategoryMap = getAirportSizeCategoryMap(filteredData);
 
     const g = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
 
@@ -364,9 +407,12 @@ function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
         .attr('cx', d => x(d[xKey]))
         .attr('cy', d => y(d[yKey]))
         .attr('r', 3)
-        .attr('fill', analyticalAccent)
+        .attr('fill', d => getAirportCategoryColor(d.ORIGIN, airportCategoryMap))
         .attr('opacity', 0.6)
-        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.ORIGIN}</strong> (${d.YEAR}-${d.MONTH})<br>${xLabel}: ${d[xKey].toFixed(2)}<br>Delay: ${d[yKey].toFixed(1)}m`))
+        .on('mouseover', (event, d) => {
+            const category = getAirportCategoryLabel(d.ORIGIN, airportCategoryMap);
+            showTooltip(event, `<strong>${d.ORIGIN}</strong> (${d.YEAR}-${d.MONTH})<br>Size: ${category}<br>${xLabel}: ${d[xKey].toFixed(2)}<br>Delay: ${d[yKey].toFixed(1)}m`);
+        })
         .on('mouseout', hideTooltip);
 
     const brush = d3.brush()
@@ -395,6 +441,7 @@ function drawBarChart() {
     const chartWidth = width / 2;
     const innerWidth = chartWidth - margins.left - margins.right;
     const innerHeight = height - margins.top - margins.bottom;
+    const airportCategoryMap = getAirportSizeCategoryMap(filteredData);
 
     // Left chart: Top 10 by average delay
     const aggDataByDelay = d3.rollups(filteredData,
@@ -424,8 +471,11 @@ function drawBarChart() {
         .attr('x', 0)
         .attr('height', yLeft.bandwidth())
         .attr('width', d => xLeft(d.val))
-        .attr('fill', d => delayColorScale(d.val))
-        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Avg Delay: ${d.val.toFixed(1)}m<br>Total Flights: ${d.totalFlights.toFixed(0)}`))
+        .attr('fill', d => getAirportCategoryColor(d.origin, airportCategoryMap))
+        .on('mouseover', (event, d) => {
+            const category = getAirportCategoryLabel(d.origin, airportCategoryMap);
+            showTooltip(event, `<strong>${d.origin}</strong><br>Size: ${category}<br>Avg Delay: ${d.val.toFixed(1)}m<br>Total Flights: ${d.totalFlights.toFixed(0)}`);
+        })
         .on('mouseout', hideTooltip)
         .on('click', (event, d) => {
             d3.select('#airport-select').property('value', d.origin);
@@ -466,9 +516,12 @@ function drawBarChart() {
         .attr('cx', d => xRight(d.totalFlights))
         .attr('cy', d => yRight(d.avgDelay))
         .attr('r', 5)
-        .attr('fill', d => delayColorScale(Math.min(d.avgDelay, 30)))
+        .attr('fill', d => getAirportCategoryColor(d.origin, airportCategoryMap))
         .attr('opacity', 0.85)
-        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Total Flights: ${d.totalFlights.toFixed(0)}<br>Avg Delay: ${d.avgDelay.toFixed(1)}m`))
+        .on('mouseover', (event, d) => {
+            const category = getAirportCategoryLabel(d.origin, airportCategoryMap);
+            showTooltip(event, `<strong>${d.origin}</strong><br>Size: ${category}<br>Total Flights: ${d.totalFlights.toFixed(0)}<br>Avg Delay: ${d.avgDelay.toFixed(1)}m`);
+        })
         .on('mouseout', hideTooltip)
         .on('click', (event, d) => {
             d3.select('#airport-select').property('value', d.origin);
@@ -489,11 +542,7 @@ function drawPCP() {
 
     const g = svg.append('g').attr('transform', `translate(${pcpMargins.left},${pcpMargins.top})`);
 
-    // Create airport color scale
-    const uniqueAirports = [...new Set(filteredData.map(d => d.ORIGIN))].sort();
-    const airportColorScale = d3.scaleOrdinal()
-        .domain(uniqueAirports)
-        .range(d3.schemeTableau10.concat(d3.schemeCategory10, d3.schemePastel2).slice(0, uniqueAirports.length));
+    const airportCategoryMap = getAirportSizeCategoryMap(filteredData);
 
     const dimensions = ['AVG_CANCELLED', 'PRCP', 'SNOW', 'ELEVATION', 'STAFFING_RATIO', 'AVG_DEP_DELAY_NEW', 'AVG_ARR_DELAY_NEW', 'TAVG'];
     const friendlyNames = {
@@ -541,12 +590,13 @@ function drawPCP() {
 
     function pcpTooltipHtml(d) {
         const monthLabel = String(d.MONTH).padStart(2, '0');
+        const category = getAirportCategoryLabel(d.ORIGIN, airportCategoryMap);
         const valueRows = dimensions.map(key => {
             const value = Number.isFinite(+d[key]) ? (+d[key]).toFixed(2) : d[key];
             return `${friendlyNames[key] || key}: ${value}`;
         }).join('<br>');
 
-        return `<strong>${d.ORIGIN}</strong> (${d.YEAR}-${monthLabel})<br>${valueRows}`;
+        return `<strong>${d.ORIGIN}</strong> (${d.YEAR}-${monthLabel})<br>Size: ${category}<br>${valueRows}`;
     }
 
     const paths = g.append('g')
@@ -557,7 +607,7 @@ function drawPCP() {
         .attr("class", "pcp-path")
         .attr("d", path)
         .style("fill", "none")
-        .style("stroke", d => airportColorScale(d.ORIGIN))
+        .style("stroke", d => getAirportCategoryColor(d.ORIGIN, airportCategoryMap))
         .style('pointer-events', 'stroke')
         .on('mouseover', (event, d) => {
             d3.select(event.currentTarget)
@@ -570,6 +620,28 @@ function drawPCP() {
                 .classed('hovered', false);
             hideTooltip();
         });
+
+    const pcpPointData = filteredData.flatMap(record =>
+        dimensions.map(dimension => ({
+            record,
+            dimension,
+            value: record[dimension]
+        }))
+    );
+
+    const pcpPoints = g.append('g')
+        .attr('class', 'pcp-points')
+        .selectAll('.pcp-point')
+        .data(pcpPointData)
+        .enter()
+        .append('circle')
+        .attr('class', 'pcp-point')
+        .attr('cx', d => position(d.dimension))
+        .attr('cy', d => y[d.dimension](d.value))
+        .attr('r', 1.6)
+        .attr('fill', d => getAirportCategoryColor(d.record.ORIGIN, airportCategoryMap))
+        .attr('opacity', 0.35)
+        .style('pointer-events', 'none');
 
     const axis = g.append('g')
         .attr('class', 'pcp-axes')
@@ -592,6 +664,7 @@ function drawPCP() {
 
                 axis.attr('transform', p => `translate(${position(p)},0)`);
                 paths.attr('d', path);
+                pcpPoints.attr('cx', p => position(p.dimension));
             })
             .on('end', (event, d) => {
                 delete dragging[d];
@@ -604,6 +677,10 @@ function drawPCP() {
                 paths.transition()
                     .duration(200)
                     .attr('d', path);
+
+                pcpPoints.transition()
+                    .duration(200)
+                    .attr('cx', p => position(p.dimension));
             })
         );
 
@@ -656,8 +733,9 @@ function syncBrushes() {
     // Individual records (scatter, PCP)
     circles.filter(function() { return d3.select(this).classed('airport-dot') === false && d3.select(this).classed('dot') === false; })
         .each(function(d) {
-            if (!d) return;
-            const isSelected = activeFilters.every(f => f(d));
+            const datum = d && d.record ? d.record : d;
+            if (!datum) return;
+            const isSelected = activeFilters.every(f => f(datum));
             d3.select(this).classed('filtered', !isSelected);
         });
 

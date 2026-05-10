@@ -129,12 +129,75 @@ function getAirportSizeCategoryMap(data) {
     const categoryMap = new Map();
     if (airportTotals.length === 0) return categoryMap;
 
-    const firstCut = Math.ceil(airportTotals.length / 3);
-    const secondCut = Math.ceil((airportTotals.length * 2) / 3);
+    if (airportTotals.length <= 3) {
+        airportTotals.forEach((d, i) => {
+            const category = i === 0 ? 'small' : i === 1 ? 'medium' : 'large';
+            categoryMap.set(d.origin, category);
+        });
+        return categoryMap;
+    }
+
+    const values = airportTotals.map(d => d.totalFlights);
+    const minVal = d3.min(values);
+    const maxVal = d3.max(values);
+
+    // Deterministic 1D k-means initialization across value range.
+    let centroids = [
+        minVal,
+        minVal + (maxVal - minVal) / 2,
+        maxVal
+    ];
+
+    let assignments = new Array(values.length).fill(0);
+    for (let iter = 0; iter < 30; iter++) {
+        let changed = false;
+
+        for (let i = 0; i < values.length; i++) {
+            const v = values[i];
+            let bestIdx = 0;
+            let bestDist = Math.abs(v - centroids[0]);
+            for (let c = 1; c < centroids.length; c++) {
+                const dist = Math.abs(v - centroids[c]);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    bestIdx = c;
+                }
+            }
+            if (assignments[i] !== bestIdx) {
+                assignments[i] = bestIdx;
+                changed = true;
+            }
+        }
+
+        const sums = [0, 0, 0];
+        const counts = [0, 0, 0];
+        for (let i = 0; i < values.length; i++) {
+            const cluster = assignments[i];
+            sums[cluster] += values[i];
+            counts[cluster] += 1;
+        }
+
+        for (let c = 0; c < centroids.length; c++) {
+            if (counts[c] > 0) {
+                centroids[c] = sums[c] / counts[c];
+            }
+        }
+
+        if (!changed) break;
+    }
+
+    // Order clusters by centroid to map them consistently to size labels.
+    const orderedClusters = centroids
+        .map((value, idx) => ({ idx, value }))
+        .sort((a, b) => a.value - b.value);
+    const clusterToCategory = new Map([
+        [orderedClusters[0].idx, 'small'],
+        [orderedClusters[1].idx, 'medium'],
+        [orderedClusters[2].idx, 'large']
+    ]);
 
     airportTotals.forEach((d, i) => {
-        const category = i < firstCut ? 'small' : i < secondCut ? 'medium' : 'large';
-        categoryMap.set(d.origin, category);
+        categoryMap.set(d.origin, clusterToCategory.get(assignments[i]));
     });
 
     return categoryMap;

@@ -196,6 +196,18 @@ function drawTimeSeries() {
     ).map(([date, val]) => ({ date: new Date(date), val }))
     .sort((a, b) => a.date - b.date);
 
+    const airportSeries = d3.rollups(
+        filteredData,
+        v => d3.rollups(
+            v,
+            vv => d3.mean(vv, d => d.AVG_ARR_DELAY_NEW),
+            d => d.date.getTime()
+        )
+            .map(([date, val]) => ({ date: new Date(date), val }))
+            .sort((a, b) => a.date - b.date),
+        d => d.ORIGIN
+    ).map(([origin, values]) => ({ origin, values }));
+
     const x = d3.scaleTime().domain(d3.extent(aggData, d => d.date)).range([0, innerWidth]);
     const y = d3.scaleLinear().domain([0, d3.max(aggData, d => d.val) * 1.1 || 10]).range([innerHeight, 0]);
 
@@ -203,7 +215,30 @@ function drawTimeSeries() {
     g.append('g').call(d3.axisLeft(y));
 
     const line = d3.line().x(d => x(d.date)).y(d => y(d.val));
-    g.append('path').datum(aggData).attr('fill', 'none').attr('stroke', analyticalAccent).attr('stroke-width', 2).attr('d', line);
+    const averageLineColor = '#f97316';
+
+    g.append('g')
+        .attr('class', 'airport-lines')
+        .selectAll('.airport-line')
+        .data(airportSeries)
+        .enter()
+        .append('path')
+        .attr('class', 'airport-line')
+        .attr('fill', 'none')
+        .attr('stroke', analyticalAccent)
+        .attr('stroke-opacity', 0.2)
+        .attr('stroke-width', 1.25)
+        .attr('d', d => line(d.values))
+        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Monthly Delay Trend`))
+        .on('mouseout', hideTooltip);
+
+    g.append('path')
+        .datum(aggData)
+        .attr('class', 'avg-line')
+        .attr('fill', 'none')
+        .attr('stroke', averageLineColor)
+        .attr('stroke-width', 2.5)
+        .attr('d', line);
 
     // Axis Labels
     g.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Month/Year');
@@ -212,10 +247,11 @@ function drawTimeSeries() {
     g.selectAll('.dot')
         .data(aggData)
         .enter().append('circle')
+        .attr('class', 'dot')
         .attr('cx', d => x(d.date))
         .attr('cy', d => y(d.val))
         .attr('r', 3)
-        .attr('fill', analyticalAccent)
+        .attr('fill', averageLineColor)
         .on('mouseover', (event, d) => showTooltip(event, `<strong>${d3.timeFormat("%b %Y")(d.date)}</strong><br>Avg Delay: ${d.val.toFixed(1)}m`))
         .on('mouseout', hideTooltip);
 

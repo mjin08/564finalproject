@@ -617,7 +617,10 @@ function drawBarChart() {
         })
         .on('mouseout', hideTooltip)
         .on('click', (event, d) => {
-            d3.select('#airport-select').property('value', d.origin);
+            const airportSelect = d3.select('#airport-select');
+            const currentAirport = airportSelect.property('value');
+            const nextAirport = currentAirport === d.origin ? 'all' : d.origin;
+            airportSelect.property('value', nextAirport);
             applyFilters();
         });
 
@@ -666,7 +669,10 @@ function drawBarChart() {
         })
         .on('mouseout', hideTooltip)
         .on('click', (event, d) => {
-            d3.select('#airport-select').property('value', d.origin);
+            const airportSelect = d3.select('#airport-select');
+            const currentAirport = airportSelect.property('value');
+            const nextAirport = currentAirport === d.origin ? 'all' : d.origin;
+            airportSelect.property('value', nextAirport);
             applyFilters();
         });
 }

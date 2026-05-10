@@ -221,7 +221,9 @@ function drawTimeSeries() {
         return origin === selectedAirport ? 1 : 0.1;
     };
     const averageLineWidth = 2.5;
+    const averageDotRadius = 3;
     const airportLineWidth = (origin) => (isAirportSelected && origin === selectedAirport ? averageLineWidth : 1.25);
+    const airportPointRadius = (origin) => (isAirportSelected && origin === selectedAirport ? averageDotRadius : 2);
 
     const airportPointData = airportSeries.flatMap(series =>
         series.values.map(v => ({ ...v, origin: series.origin }))
@@ -258,7 +260,7 @@ function drawTimeSeries() {
         .attr('class', 'airport-trend-dot')
         .attr('cx', d => x(d.date))
         .attr('cy', d => y(d.val))
-        .attr('r', 2)
+        .attr('r', d => airportPointRadius(d.origin))
         .attr('fill', analyticalAccent)
         .attr('opacity', d => airportOpacity(d.origin))
         .style('pointer-events', d => airportOpacity(d.origin) < 1 ? 'none' : 'all')
@@ -283,7 +285,7 @@ function drawTimeSeries() {
         .attr('class', 'dot')
         .attr('cx', d => x(d.date))
         .attr('cy', d => y(d.val))
-        .attr('r', 3)
+        .attr('r', averageDotRadius)
         .attr('fill', averageLineColor)
         .on('mouseover', (event, d) => showTooltip(event, `<strong>${d3.timeFormat("%b %Y")(d.date)}</strong><br>Avg Delay: ${d.val.toFixed(1)}m`))
         .on('mouseout', hideTooltip);

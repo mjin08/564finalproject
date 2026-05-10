@@ -593,7 +593,10 @@ function drawBarChart() {
         .domain([0, d3.max(airportScaleData, d => d.avgDelay) * 1.1 || 10])
         .range([innerHeight, 0]);
 
-    gRight.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(xRight).ticks(5));
+    const xRightAxis = d3.axisBottom(xRight)
+        .ticks(3);
+
+    gRight.append('g').attr('transform', `translate(0,${innerHeight})`).call(xRightAxis);
     gRight.append('g').call(d3.axisLeft(yRight).ticks(5));
 
     gRight.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Total Flights (Airport Size)');

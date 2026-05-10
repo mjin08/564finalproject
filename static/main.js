@@ -445,6 +445,12 @@ function drawPCP() {
 
     const g = svg.append('g').attr('transform', `translate(${pcpMargins.left},${pcpMargins.top})`);
 
+    // Create airport color scale
+    const uniqueAirports = [...new Set(filteredData.map(d => d.ORIGIN))].sort();
+    const airportColorScale = d3.scaleOrdinal()
+        .domain(uniqueAirports)
+        .range(d3.schemeTableau10.concat(d3.schemeCategory10, d3.schemePastel2).slice(0, uniqueAirports.length));
+
     const dimensions = ['AVG_CANCELLED', 'PRCP', 'SNOW', 'ELEVATION', 'STAFFING_RATIO', 'AVG_DEP_DELAY_NEW', 'AVG_ARR_DELAY_NEW', 'TAVG'];
     const friendlyNames = {
         SUM_FLIGHTS: 'Total Flights',
@@ -507,7 +513,7 @@ function drawPCP() {
         .attr("class", "pcp-path")
         .attr("d", path)
         .style("fill", "none")
-        .style("stroke", d => analyticalColorScale(d.AVG_ARR_DELAY_NEW))
+        .style("stroke", d => airportColorScale(d.ORIGIN))
         .style("opacity", 0.2)
         .attr("stroke-width", 1)
         .style('pointer-events', 'stroke')

@@ -721,6 +721,30 @@ function drawBarChart() {
             airportSelect.property('value', nextAirport);
             applyFilters();
         });
+
+    const airportScaleBrush = d3.brush()
+        .extent([[0, 0], [innerWidth, innerHeight]])
+        .on('brush end', (event) => {
+            if (!event.selection) {
+                brushes.airportScale = null;
+            } else {
+                const [[sx0, sy0], [sx1, sy1]] = event.selection;
+                const selectedOrigins = new Set(
+                    airportScaleData
+                        .filter(d => {
+                            const px = xRight(d.totalFlights);
+                            const py = yRight(d.avgDelay);
+                            return px >= sx0 && px <= sx1 && py >= sy0 && py <= sy1;
+                        })
+                        .map(d => d.origin)
+                );
+                brushes.airportScale = d => selectedOrigins.has(d.ORIGIN || d.origin);
+            }
+            syncBrushes();
+        });
+
+    const airportScaleBrushG = gRight.append('g').attr('class', 'brush').call(airportScaleBrush);
+    airportScaleBrushG.lower();
 }
 
 function drawPCP() {
@@ -927,7 +951,12 @@ function syncBrushes() {
     }
 
     // Individual records (scatter, PCP)
-    circles.filter(function() { return d3.select(this).classed('airport-dot') === false && d3.select(this).classed('dot') === false; })
+    circles.filter(function() {
+        return d3.select(this).classed('airport-dot') === false
+            && d3.select(this).classed('dot') === false
+            && d3.select(this).classed('airport-scale-dot') === false
+            && d3.select(this).classed('airport-trend-dot') === false;
+    })
         .each(function(d) {
             const datum = d && d.record ? d.record : d;
             if (!datum) return;
@@ -940,6 +969,23 @@ function syncBrushes() {
         const isSelected = activeFilters.every(f => f(d));
         d3.select(this).classed('filtered', !isSelected);
     });
+
+    const selectedOrigins = new Set(
+        filteredData
+            .filter(d => activeFilters.every(f => f(d)))
+            .map(d => d.ORIGIN)
+    );
+
+    circles.filter(function() {
+        return d3.select(this).classed('airport-dot')
+            || d3.select(this).classed('airport-scale-dot')
+            || d3.select(this).classed('airport-trend-dot');
+    })
+        .each(function(d) {
+            const origin = d?.ORIGIN || d?.origin;
+            if (!origin) return;
+            d3.select(this).classed('filtered', !selectedOrigins.has(origin));
+        });
 
     applyHideMode();
 

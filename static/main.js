@@ -433,8 +433,8 @@ function drawTimeSeries() {
     };
     const averageLineWidth = 2.5;
     const averageDotRadius = 3;
-    const airportLineWidth = (origin) => (isAirportSelected && origin === selectedAirport ? averageLineWidth : 1.25);
-    const airportPointRadius = (origin) => (isAirportSelected && origin === selectedAirport ? averageDotRadius : 2);
+    const airportLineWidth = (origin) => (isAirportSelected && origin === selectedAirport ? averageLineWidth : 1.6);
+    const airportPointRadius = (origin) => (isAirportSelected && origin === selectedAirport ? averageDotRadius : 2.2);
 
     const airportPointData = airportSeries.flatMap(series =>
         series.values.map(v => ({ ...v, origin: series.origin }))
@@ -446,7 +446,7 @@ function drawTimeSeries() {
     const line = d3.line().x(d => x(d.date)).y(d => y(d.val));
     const averageLineColor = '#1f2937';
 
-    g.append('g')
+    const airportLineSelection = g.append('g')
         .attr('class', 'airport-lines')
         .selectAll('.airport-line')
         .data(airportSeries)
@@ -460,7 +460,7 @@ function drawTimeSeries() {
         .attr('d', d => line(d.values))
         .style('pointer-events', 'stroke');
 
-    g.append('g')
+    const airportDotSelection = g.append('g')
         .attr('class', 'airport-trend-dots')
         .selectAll('.airport-trend-dot')
         .data(airportPointData)
@@ -473,11 +473,46 @@ function drawTimeSeries() {
         .attr('fill', d => getAirportCategoryColor(d.origin, airportCategoryMap))
         .attr('opacity', d => airportOpacity(d.origin))
         .style('pointer-events', 'all')
+        .style('cursor', 'pointer')
         .on('mouseover', (event, d) => {
+            setAirportTrendHighlight(d.origin);
             const category = getAirportCategoryLabel(d.origin, airportCategoryMap);
             showTooltip(event, `<strong>${d.origin}</strong><br>Size: ${category}<br>${d3.timeFormat("%b %Y")(d.date)}: ${d.val.toFixed(1)}m`);
         })
-        .on('mouseout', hideTooltip);
+        .on('mouseout', () => {
+            setAirportTrendHighlight(null);
+            hideTooltip();
+        });
+
+    function setAirportTrendHighlight(origin) {
+        if (!origin) {
+            airportLineSelection
+                .attr('stroke-opacity', d => airportOpacity(d.origin))
+                .attr('stroke-width', d => airportLineWidth(d.origin));
+
+            airportDotSelection
+                .attr('opacity', d => airportOpacity(d.origin))
+                .attr('r', d => airportPointRadius(d.origin));
+            return;
+        }
+
+        airportLineSelection
+            .attr('stroke-opacity', d => d.origin === origin ? 1 : airportOpacity(d.origin))
+            .attr('stroke-width', d => d.origin === origin ? 3.4 : airportLineWidth(d.origin));
+
+        airportDotSelection
+            .attr('opacity', d => d.origin === origin ? 1 : airportOpacity(d.origin))
+            .attr('r', d => d.origin === origin ? 3.6 : airportPointRadius(d.origin));
+    }
+
+    airportLineSelection
+        .style('cursor', 'pointer')
+        .on('mouseover', (event, d) => {
+            setAirportTrendHighlight(d.origin);
+        })
+        .on('mouseout', () => {
+            setAirportTrendHighlight(null);
+        });
 
     g.append('path')
         .datum(aggData)

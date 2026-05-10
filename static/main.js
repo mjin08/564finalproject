@@ -16,16 +16,51 @@ const airportSizeCategoryColors = {
     medium: '#2563eb',
     large: '#9333ea'
 };
-const scatterVariableOptions = [
-    { key: 'PRCP', label: 'Precipitation (in)' },
-    { key: 'SNOW', label: 'Snowfall (in)' },
-    { key: 'STAFFING_RATIO', label: 'Staffing Ratio (actual/expected)' },
-    { key: 'AVG_CANCELLED', label: 'Cancellation Rate (%)' },
-    { key: 'AVG_DEP_DELAY_NEW', label: 'Avg Departure Delay (min)' },
-    { key: 'AVG_ARR_DELAY_NEW', label: 'Avg Arrival Delay (min)' },
-    { key: 'TAVG', label: 'Avg Temperature (F)' },
-    { key: 'ELEVATION', label: 'Elevation (ft)' }
+const VARIABLE_LABELS = {
+    SUM_FLIGHTS: 'Total Flights',
+    AVG_DISTANCE: 'Avg Distance (mi)',
+    AVG_AIR_TIME: 'Avg Air Time (min)',
+    SUM_DIVERTED: 'Total Diverted',
+    AVG_CANCELLED: 'Cancellation Rate (%)',
+    AVG_ARR_DEL15: 'Arr. Delayed >15min (%)',
+    AVG_DEP_DEL15: 'Dep. Delayed >15min (%)',
+    AVG_ARR_DELAY_NEW: 'Avg Arrival Delay (min)',
+    AVG_DEP_DELAY_NEW: 'Avg Departure Delay (min)',
+    TAVG: 'Avg Temperature (F)',
+    TMAX: 'Max Temperature (F)',
+    TMIN: 'Min Temperature (F)',
+    PRCP: 'Precipitation (in)',
+    SNOW: 'Snowfall (in)',
+    ORIGIN: 'Airport',
+    ORIGIN_CITY_NAME: 'City',
+    ORIGIN_STATE_ABR: 'State',
+    ELEVATION: 'Elevation (ft)',
+    EXPECTED_STAFFING: 'Expected Staffing',
+    ACTUAL_STAFFING: 'Actual Staffing',
+    STAFFING_RATIO: 'Staffing Ratio',
+    YEAR: 'Year',
+    MONTH: 'Month'
+};
+
+const SCATTER_VARIABLE_KEYS = [
+    'PRCP',
+    'SNOW',
+    'STAFFING_RATIO',
+    'AVG_CANCELLED',
+    'AVG_DEP_DELAY_NEW',
+    'AVG_ARR_DELAY_NEW',
+    'TAVG',
+    'ELEVATION'
 ];
+
+const scatterVariableOptions = SCATTER_VARIABLE_KEYS.map(key => ({
+    key,
+    label: VARIABLE_LABELS[key] || key
+}));
+
+function getVariableLabel(key) {
+    return VARIABLE_LABELS[key] || key;
+}
 
 // Initialize
 document.addEventListener('DOMContentLoaded', async () => {
@@ -576,27 +611,6 @@ function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
 
     const g = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
 
-    const metricLabels = {
-        PRCP: 'Precipitation (in)',
-        SNOW: 'Snowfall (in)',
-        STAFFING_RATIO: 'Staffing Ratio (actual/expected)',
-        EXPECTED_STAFFING: 'Expected Staffing (count)',
-        ACTUAL_STAFFING: 'Actual Staffing (count)',
-        AVG_CANCELLED: 'Cancellation Rate (%)',
-        AVG_DEP_DELAY_NEW: 'Avg Departure Delay (min)',
-        AVG_ARR_DELAY_NEW: 'Avg Arrival Delay (min)',
-        AVG_DEP_DEL15: 'Dep. Delayed >15min (%)',
-        AVG_ARR_DEL15: 'Arr. Delayed >15min (%)',
-        TAVG: 'Avg Temperature (F)',
-        TMAX: 'Max Temperature (F)',
-        TMIN: 'Min Temperature (F)',
-        ELEVATION: 'Elevation (ft)',
-        SUM_FLIGHTS: 'Total Flights (count)',
-        AVG_AIR_TIME: 'Avg Air Time (min)',
-        AVG_DISTANCE: 'Avg Distance (mi)',
-        SUM_DIVERTED: 'Total Diverted (count)'
-    };
-
     function formatMetricValue(key, value) {
         if (value == null || !Number.isFinite(+value)) return value;
         if (['SUM_FLIGHTS', 'SUM_DIVERTED', 'EXPECTED_STAFFING', 'ACTUAL_STAFFING'].includes(key)) return (+value).toFixed(0);
@@ -637,7 +651,7 @@ function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
             const detailsHtml = detailOrder
                 .filter(key => d[key] !== undefined && d[key] !== null)
                 .map(key => {
-                    const row = `${metricLabels[key] || key}: ${formatMetricValue(key, d[key])}`;
+                    const row = `${getVariableLabel(key)}: ${formatMetricValue(key, d[key])}`;
                     return highlightedKeys.has(key) ? `<strong>${row}</strong>` : row;
                 })
                 .join('<br>');
@@ -812,31 +826,6 @@ function drawPCP() {
     const airportCategoryMap = getCurrentAirportCategoryMap();
 
     const dimensions = ['AVG_CANCELLED', 'PRCP', 'SNOW', 'ELEVATION', 'STAFFING_RATIO', 'AVG_DEP_DELAY_NEW', 'AVG_ARR_DELAY_NEW', 'TAVG'];
-    const friendlyNames = {
-        SUM_FLIGHTS: 'Total Flights (count)',
-        AVG_DISTANCE: 'Avg Distance (mi)',
-        AVG_AIR_TIME: 'Avg Air Time (min)',
-        SUM_DIVERTED: 'Total Diverted (count)',
-        AVG_CANCELLED: 'Cancellation Rate (%)',
-        AVG_ARR_DEL15: 'Arr. Delayed >15min (%)',
-        AVG_DEP_DEL15: 'Dep. Delayed >15min (%)',
-        AVG_ARR_DELAY_NEW: 'Avg Arr. Delay (min)',
-        AVG_DEP_DELAY_NEW: 'Avg Dep. Delay (min)',
-        TAVG: 'Avg Temp (F)',
-        TMAX: 'Max Temp (F)',
-        TMIN: 'Min Temp (F)',
-        PRCP: 'Precipitation (in)',
-        SNOW: 'Snowfall (in)',
-        ORIGIN: 'Airport',
-        ORIGIN_CITY_NAME: 'City',
-        ORIGIN_STATE_ABR: 'State',
-        ELEVATION: 'Elevation (ft)',
-        EXPECTED_STAFFING: 'Expected Staffing (count)',
-        ACTUAL_STAFFING: 'Actual Staffing (count)',
-        STAFFING_RATIO: 'Staffing Ratio (actual/expected)',
-        YEAR: 'Year',
-        MONTH: 'Month',
-    };
     const y = {};
     dimensions.forEach(d => {
         y[d] = d3.scaleLinear()
@@ -860,7 +849,7 @@ function drawPCP() {
         const category = getAirportCategoryLabel(d.ORIGIN, airportCategoryMap);
         const valueRows = dimensions.map(key => {
             const value = Number.isFinite(+d[key]) ? (+d[key]).toFixed(2) : d[key];
-            return `${friendlyNames[key] || key}: ${value}`;
+            return `${getVariableLabel(key)}: ${value}`;
         }).join('<br>');
 
         return `<strong>${d.ORIGIN}</strong> (${d.YEAR}-${monthLabel})<br>Size: ${category}<br>${valueRows}`;
@@ -958,7 +947,7 @@ function drawPCP() {
     axis.append("text")
         .style("text-anchor", "middle")
         .attr("y", -10)
-        .text(d => friendlyNames[d] || d)
+        .text(d => getVariableLabel(d))
         .style("fill", "black")
         .style("font-size", "10px");
 }

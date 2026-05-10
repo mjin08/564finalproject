@@ -392,37 +392,84 @@ function drawBarChart() {
     const height = container.node().clientHeight;
 
     const svg = container.append('svg').attr('width', width).attr('height', height);
-    const innerWidth = width - margins.left - margins.right;
+    const chartWidth = width / 2;
+    const innerWidth = chartWidth - margins.left - margins.right;
     const innerHeight = height - margins.top - margins.bottom;
 
-    const g = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
-
-    const aggData = d3.rollups(filteredData,
-        v => d3.mean(v, d => d.AVG_ARR_DELAY_NEW),
+    // Left chart: Top 10 by average delay
+    const aggDataByDelay = d3.rollups(filteredData,
+        v => ({
+            avgDelay: d3.mean(v, d => d.AVG_ARR_DELAY_NEW),
+            avgFlights: d3.mean(v, d => d.SUM_FLIGHTS)
+        }),
         d => d.ORIGIN
-    ).map(([origin, val]) => ({ origin, val }))
+    ).map(([origin, stats]) => ({ origin, val: stats.avgDelay, flights: stats.avgFlights }))
     .sort((a, b) => b.val - a.val)
     .slice(0, 10);
 
-    const y = d3.scaleBand().domain(aggData.map(d => d.origin)).range([0, innerHeight]).padding(0.2);
-    const x = d3.scaleLinear().domain([0, d3.max(aggData, d => d.val) || 10]).range([0, innerWidth]);
+    const gLeft = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
+    const yLeft = d3.scaleBand().domain(aggDataByDelay.map(d => d.origin)).range([0, innerHeight]).padding(0.2);
+    const xLeft = d3.scaleLinear().domain([0, d3.max(aggDataByDelay, d => d.val) || 10]).range([0, innerWidth]);
 
-    g.append('g').call(d3.axisLeft(y));
-    g.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(x).ticks(5));
+    gLeft.append('g').call(d3.axisLeft(yLeft));
+    gLeft.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(xLeft).ticks(5));
+    
+    gLeft.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
+    gLeft.append('text').attr('transform', 'rotate(-90)').attr('x', -innerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Airport');
 
-    // Axis Labels
-    g.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
-    g.append('text').attr('transform', 'rotate(-90)').attr('x', -innerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Airport');
-
-    g.selectAll('rect')
-        .data(aggData)
+    gLeft.selectAll('rect')
+        .data(aggDataByDelay)
         .enter().append('rect')
-        .attr('y', d => y(d.origin))
+        .attr('y', d => yLeft(d.origin))
         .attr('x', 0)
-        .attr('height', y.bandwidth())
-        .attr('width', d => x(d.val))
+        .attr('height', yLeft.bandwidth())
+        .attr('width', d => xLeft(d.val))
         .attr('fill', d => delayColorScale(d.val))
-        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Avg Delay: ${d.val.toFixed(1)}m`))
+        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Avg Delay: ${d.val.toFixed(1)}m<br>Avg Flights: ${d.flights.toFixed(0)}`))
+        .on('mouseout', hideTooltip)
+        .on('click', (event, d) => {
+            d3.select('#airport-select').property('value', d.origin);
+            applyFilters();
+        });
+
+    // Right chart: Airport size vs delay scatter for same-scale comparisons
+    const airportScaleData = d3.rollups(filteredData,
+        v => ({
+            avgDelay: d3.mean(v, d => d.AVG_ARR_DELAY_NEW),
+            avgFlights: d3.mean(v, d => d.SUM_FLIGHTS)
+        }),
+        d => d.ORIGIN
+    ).map(([origin, stats]) => ({
+        origin,
+        avgDelay: stats.avgDelay,
+        avgFlights: stats.avgFlights,
+        delayPer100Flights: stats.avgFlights > 0 ? (stats.avgDelay / (stats.avgFlights / 100)) : 0
+    }));
+
+    const gRight = svg.append('g').attr('transform', `translate(${chartWidth + margins.left},${margins.top})`);
+    const xRight = d3.scaleLinear()
+        .domain([0, d3.max(airportScaleData, d => d.avgFlights) * 1.05 || 1])
+        .range([0, innerWidth]);
+    const yRight = d3.scaleLinear()
+        .domain([0, d3.max(airportScaleData, d => d.avgDelay) * 1.1 || 10])
+        .range([innerHeight, 0]);
+
+    gRight.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(xRight).ticks(5));
+    gRight.append('g').call(d3.axisLeft(yRight).ticks(5));
+
+    gRight.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Flights per Month (Airport Size)');
+    gRight.append('text').attr('transform', 'rotate(-90)').attr('x', -innerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
+
+    gRight.selectAll('.airport-scale-dot')
+        .data(airportScaleData)
+        .enter().append('circle')
+        .attr('class', 'airport-scale-dot')
+        .attr('cx', d => xRight(d.avgFlights))
+        .attr('cy', d => yRight(d.avgDelay))
+        .attr('r', 5)
+        .attr('fill', d => delayColorScale(Math.min(d.avgDelay, 30)))
+        .attr('opacity', 0.85)
+        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Avg Flights: ${d.avgFlights.toFixed(0)}<br>Avg Delay: ${d.avgDelay.toFixed(1)}m<br>Delay per 100 Flights: ${d.delayPer100Flights.toFixed(2)}`))
         .on('mouseout', hideTooltip)
         .on('click', (event, d) => {
             d3.select('#airport-select').property('value', d.origin);

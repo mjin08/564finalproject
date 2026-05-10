@@ -760,7 +760,7 @@ function drawBarChart() {
     gRight.append('g').attr('transform', `translate(0,${innerHeight})`).call(xRightAxis);
     gRight.append('g').call(d3.axisLeft(yRight).ticks(5));
 
-    gRight.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Total Flights (Airport Size)');
+    gRight.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Total Flights');
     gRight.append('text').attr('transform', 'rotate(-90)').attr('x', -innerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
 
     gRight.selectAll('.airport-scale-dot')

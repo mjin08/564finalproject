@@ -576,6 +576,34 @@ function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
 
     const g = svg.append('g').attr('transform', `translate(${margins.left},${margins.top})`);
 
+    const metricLabels = {
+        PRCP: 'Precipitation (in)',
+        SNOW: 'Snowfall (in)',
+        STAFFING_RATIO: 'Staffing Ratio (actual/expected)',
+        EXPECTED_STAFFING: 'Expected Staffing (count)',
+        ACTUAL_STAFFING: 'Actual Staffing (count)',
+        AVG_CANCELLED: 'Cancellation Rate (%)',
+        AVG_DEP_DELAY_NEW: 'Avg Departure Delay (min)',
+        AVG_ARR_DELAY_NEW: 'Avg Arrival Delay (min)',
+        AVG_DEP_DEL15: 'Dep. Delayed >15min (%)',
+        AVG_ARR_DEL15: 'Arr. Delayed >15min (%)',
+        TAVG: 'Avg Temperature (F)',
+        TMAX: 'Max Temperature (F)',
+        TMIN: 'Min Temperature (F)',
+        ELEVATION: 'Elevation (ft)',
+        SUM_FLIGHTS: 'Total Flights (count)',
+        AVG_AIR_TIME: 'Avg Air Time (min)',
+        AVG_DISTANCE: 'Avg Distance (mi)',
+        SUM_DIVERTED: 'Total Diverted (count)'
+    };
+
+    function formatMetricValue(key, value) {
+        if (value == null || !Number.isFinite(+value)) return value;
+        if (['SUM_FLIGHTS', 'SUM_DIVERTED', 'EXPECTED_STAFFING', 'ACTUAL_STAFFING'].includes(key)) return (+value).toFixed(0);
+        if (['STAFFING_RATIO'].includes(key)) return (+value).toFixed(3);
+        return (+value).toFixed(2);
+    }
+
     const x = d3.scaleLinear().domain([0, d3.max(filteredData, d => d[xKey]) * 1.05 || 1]).range([0, innerWidth]);
     const y = d3.scaleLinear().domain([0, d3.max(filteredData, d => d[yKey]) * 1.05 || 1]).range([innerHeight, 0]);
 
@@ -596,7 +624,28 @@ function drawScatter(selector, xKey, yKey, xLabel, yLabel, brushId) {
         .attr('opacity', 0.6)
         .on('mouseover', (event, d) => {
             const category = getAirportCategoryLabel(d.ORIGIN, airportCategoryMap);
-            showTooltip(event, `<strong>${d.ORIGIN}</strong> (${d.YEAR}-${d.MONTH})<br>Size: ${category}<br>${xLabel}: ${d[xKey].toFixed(2)}<br>Delay: ${d[yKey].toFixed(1)}m`);
+            const detailOrder = [
+                'PRCP', 'SNOW', 'TAVG', 'TMAX', 'TMIN', 'ELEVATION',
+                'EXPECTED_STAFFING', 'ACTUAL_STAFFING', 'STAFFING_RATIO',
+                'AVG_CANCELLED', 'AVG_DEP_DEL15', 'AVG_ARR_DEL15',
+                'AVG_DEP_DELAY_NEW', 'AVG_ARR_DELAY_NEW',
+                'SUM_FLIGHTS', 'SUM_DIVERTED', 'AVG_AIR_TIME', 'AVG_DISTANCE'
+            ];
+
+            const highlightedKeys = new Set([xKey, yKey]);
+
+            const detailsHtml = detailOrder
+                .filter(key => d[key] !== undefined && d[key] !== null)
+                .map(key => {
+                    const row = `${metricLabels[key] || key}: ${formatMetricValue(key, d[key])}`;
+                    return highlightedKeys.has(key) ? `<strong>${row}</strong>` : row;
+                })
+                .join('<br>');
+
+            showTooltip(
+                event,
+                `<strong>${d.ORIGIN}</strong> (${d.YEAR}-${String(d.MONTH).padStart(2, '0')})<br>Size: ${category}<br>${detailsHtml}`
+            );
         })
         .on('mouseout', hideTooltip);
 

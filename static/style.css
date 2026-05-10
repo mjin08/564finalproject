@@ -204,7 +204,7 @@ path.filtered {
 }
 
 path.pcp-path:not(.filtered) {
-  opacity: 0.75;
+  opacity: 0.45;
   stroke-width: 1.5px;
 }
 

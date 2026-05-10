@@ -159,7 +159,10 @@ async function drawMap() {
         .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Avg Delay: ${d.avgDelay.toFixed(1)}m<br>Flights: ${d.sumFlights}`))
         .on('mouseout', hideTooltip)
         .on('click', (event, d) => {
-            d3.select('#airport-select').property('value', d.origin);
+            const airportSelect = d3.select('#airport-select');
+            const currentAirport = airportSelect.property('value');
+            const nextAirport = currentAirport === d.origin ? 'all' : d.origin;
+            airportSelect.property('value', nextAirport);
             applyFilters();
         });
 

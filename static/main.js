@@ -413,7 +413,7 @@ async function drawMap() {
         .attr('fill', d => delayColorScale(d.avgDelay))
         .attr('stroke', d => selectedAirport !== 'all' && d.origin === selectedAirport ? 'black' : 'white')
         .attr('stroke-width', d => selectedAirport !== 'all' && d.origin === selectedAirport ? 2 : 1)
-        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Avg Delay: ${d.avgDelay.toFixed(1)}m<br>Flights: ${d.sumFlights}`))
+        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d.origin}</strong><br>Avg Arrival Delay: ${d.avgDelay.toFixed(1)}m<br>Flights: ${d.sumFlights}`))
         .on('mouseout', hideTooltip)
         .on('click', (event, d) => {
             const airportSelect = d3.select('#airport-select');
@@ -573,7 +573,7 @@ function drawTimeSeries() {
 
     // Axis Labels
     g.append('text').attr('x', innerWidth / 2).attr('y', innerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Month/Year');
-    g.append('text').attr('transform', 'rotate(-90)').attr('x', -innerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
+    g.append('text').attr('transform', 'rotate(-90)').attr('x', -innerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Arrival Delay (min)');
 
     g.selectAll('.dot')
         .data(aggData)
@@ -583,7 +583,7 @@ function drawTimeSeries() {
         .attr('cy', d => y(d.val))
         .attr('r', averageDotRadius)
         .attr('fill', averageLineColor)
-        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d3.timeFormat("%b %Y")(d.date)}</strong><br>Avg Delay: ${d.val.toFixed(1)}m`))
+        .on('mouseover', (event, d) => showTooltip(event, `<strong>${d3.timeFormat("%b %Y")(d.date)}</strong><br>Avg Arrival Delay: ${d.val.toFixed(1)}m`))
         .on('mouseout', hideTooltip);
 
     // Brush for time series
@@ -733,7 +733,7 @@ function drawBarChart() {
     gLeft.append('g').call(d3.axisLeft(yLeft));
     gLeft.append('g').attr('transform', `translate(0,${topDelayInnerHeight})`).call(d3.axisBottom(xLeft).ticks(5));
     
-    gLeft.append('text').attr('x', topDelayInnerWidth / 2).attr('y', topDelayInnerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
+    gLeft.append('text').attr('x', topDelayInnerWidth / 2).attr('y', topDelayInnerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Arrival Delay (min)');
     gLeft.append('text').attr('transform', 'rotate(-90)').attr('x', -topDelayInnerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Airport');
 
     gLeft.selectAll('rect')
@@ -746,7 +746,7 @@ function drawBarChart() {
         .attr('fill', d => getAirportCategoryColor(d.origin, airportCategoryMap))
         .on('mouseover', (event, d) => {
             const category = getAirportCategoryLabel(d.origin, airportCategoryMap);
-            showTooltip(event, `<strong>${d.origin}</strong><br>Size: ${category}<br>Avg Delay: ${d.val.toFixed(1)}m<br>Total Flights: ${d.totalFlights.toFixed(0)}`);
+            showTooltip(event, `<strong>${d.origin}</strong><br>Size: ${category}<br>Avg Arrival Delay: ${d.val.toFixed(1)}m<br>Total Flights: ${d.totalFlights.toFixed(0)}`);
         })
         .on('mouseout', hideTooltip)
         .on('click', (event, d) => {
@@ -785,7 +785,7 @@ function drawBarChart() {
     gRight.append('g').call(d3.axisLeft(yRight).ticks(5));
 
     gRight.append('text').attr('x', airportSizeInnerWidth / 2).attr('y', airportSizeInnerHeight + 40).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Total Flights');
-    gRight.append('text').attr('transform', 'rotate(-90)').attr('x', -airportSizeInnerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Delay (min)');
+    gRight.append('text').attr('transform', 'rotate(-90)').attr('x', -airportSizeInnerHeight / 2).attr('y', -45).attr('text-anchor', 'middle').attr('class', 'axis-label').text('Avg Arrival Delay (min)');
 
     gRight.selectAll('.airport-scale-dot')
         .data(airportScaleData)
@@ -798,7 +798,7 @@ function drawBarChart() {
         .attr('opacity', 0.85)
         .on('mouseover', (event, d) => {
             const category = getAirportCategoryLabel(d.origin, airportCategoryMap);
-            showTooltip(event, `<strong>${d.origin}</strong><br>Size: ${category}<br>Total Flights: ${d.totalFlights.toFixed(0)}<br>Avg Delay: ${d.avgDelay.toFixed(1)}m`);
+            showTooltip(event, `<strong>${d.origin}</strong><br>Size: ${category}<br>Total Flights: ${d.totalFlights.toFixed(0)}<br>Avg Arrival Delay: ${d.avgDelay.toFixed(1)}m`);
         })
         .on('mouseout', hideTooltip)
         .on('click', (event, d) => {

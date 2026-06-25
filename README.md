@@ -25,29 +25,32 @@ Tech Stack
 - Frontend: D3.js, TopoJSON (cusng library)
 - Data: Excel/CSV preprocessing with pandas, served via Flask /data API
 
-Run Locally
+## Run Locally
 
+```bash
 # 1. Install dependencies
 pip install -r requirements.txt
 
 # 2. Start the server
 python app.py
+```
 
-Then open http://127.0.0.1:8000/ in your browser.
+Then open **http://127.0.0.1:8000/** in your browser.
 
-▎ Note: Runs on Python 3 with Flask. flights_weather_data.xlsx, staffing.csv, and airports.json
-▎ are included in the repo.
+> **Note:** Runs on Python 3 with Flask. `flights_weather_data.xlsx`, `staffing.csv`, and `airports.json` are included in the repo.
 
-Project Structure
+## Project Structure
 
-├── app.py                  # Flcessing, /data API
+```text
+├── app.py                     # Flask app: data loading, preprocessing, /data API
 ├── flights_weather_data.xlsx  # Combined flight + weather dataset
-├── staffing.csv            # FA
-├── airports.json           # Airport IATA → coordinates
+├── staffing.csv               # FAA staffing data
+├── airports.json              # Airport IATA → coordinates
 ├── templates/
-│   └── index.html          # Dashboard layout + D3 visualizations
+│   └── index.html             #izations
 ├── static/
-│   ├── main.js             # D3 chart logic (map, time series, scatter, brushing)
-│   └── style.css           # Dashboard styling
+│   ├── main.js                #ries, scatter, brushing)
+│   └── style.css              # Dashboard styling
 ├── requirements.txt
-└── SOURCES.md              # Data source references
+└── SOURCES.md                 # Data source references
+```
